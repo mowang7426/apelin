@@ -202,7 +202,7 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
             message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription,
             preferredStyle: .alert,
         )
-        alert.addAction(UIAlertAction(title: String(localized: "OK", defaultValue: "好"), style: .default))
+        alert.addAction(UIAlertAction(title: String(localized: "Okay", defaultValue: "好"), style: .default))
         present(alert, animated: true)
     }
 }

@@ -26,14 +26,14 @@ env:
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_ANALYTICS: "1"
 
-# GitHub-hosted `xcode-27` runners provide the iPhoneOS SDK required by the
+# GitHub-hosted macOS 26 runners provide the iPhoneOS SDK required by the
 # project. The workflow reports the selected Xcode path and version at runtime.
 jobs:
   # Seconds, where the build takes minutes, so a broken host test says so
   # long before the packages would.
   test:
     name: Host tests
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 60
 
     steps:
@@ -57,7 +57,7 @@ jobs:
   old-runtime:
     name: Old iOS runtime
     needs: test
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:
@@ -93,7 +93,7 @@ jobs:
   build:
     name: Build and verify Debian packages
     needs: old-runtime
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 90
 
     steps:

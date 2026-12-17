@@ -223,7 +223,7 @@ final class ChatWallpaperStore {
         let sourceOptions: CFDictionary = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, sourceOptions),
               CGImageSourceGetCount(source) > 0,
-              let type = CGImageSourceGetType(source), UTTypeConformsTo(type, UTType.image.identifier as CFString)
+              let type = CGImageSourceGetType(source), UTType(type as String)?.conforms(to: .image) == true
         else { throw StoreError.invalidImage }
 
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])

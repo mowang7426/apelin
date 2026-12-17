@@ -28,16 +28,14 @@ env:
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_ANALYTICS: "1"
 
-# Both jobs run on the Xcode 27 image, the one with the iOS 27.1 SDK the
-# packages are linked against (`IOS_SDK_TIER` in the Makefile: the tier an
-# iPhone Duo runs edge to edge, with vertical bars). Its default Xcode may be
-# newer than 27.1, so 27.1 is named rather than the newest found.
+# GitHub-hosted macOS 26 runners provide Xcode 27.1, including the iOS 27.1 SDK
+# the packages are linked against (`IOS_SDK_TIER` in the Makefile).
 jobs:
   # Seconds, where the build takes minutes, so a broken host test says so
   # long before the packages would.
   test:
     name: Host tests
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 60
 
     steps:
@@ -60,7 +58,7 @@ jobs:
   # The runtime is kept between runs: its first download is 5.4 GB.
   old-runtime:
     name: Old iOS runtime
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:
@@ -95,7 +93,7 @@ jobs:
 
   build:
     name: Build and verify Debian packages
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 90
 
     steps:

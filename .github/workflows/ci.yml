@@ -28,14 +28,14 @@ env:
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_ANALYTICS: "1"
 
-# GitHub-hosted macOS 26 runners provide Xcode 27.1, including the iOS 27.1 SDK
-# the packages are linked against (`IOS_SDK_TIER` in the Makefile).
+# GitHub-hosted `xcode-27` runners provide the iPhoneOS SDK required by the
+# project. The workflow reports the selected Xcode path and version at runtime.
 jobs:
   # Seconds, where the build takes minutes, so a broken host test says so
   # long before the packages would.
   test:
     name: Host tests
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
@@ -46,7 +46,7 @@ jobs:
 
       - name: Select Xcode 27.1
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer
+          xcode-select -p
           xcodebuild -version
           echo "iPhoneOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
 
@@ -58,7 +58,7 @@ jobs:
   # The runtime is kept between runs: its first download is 5.4 GB.
   old-runtime:
     name: Old iOS runtime
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
 
     steps:
@@ -69,7 +69,7 @@ jobs:
 
       - name: Select Xcode 27.1
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer
+          xcode-select -p
           xcodebuild -version
 
       - name: Restore the runtime
@@ -93,7 +93,7 @@ jobs:
 
   build:
     name: Build and verify Debian packages
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
 
     steps:
@@ -110,7 +110,7 @@ jobs:
 
       - name: Select Xcode 27.1
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer
+          xcode-select -p
           xcodebuild -version
           echo "iPhoneOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
 

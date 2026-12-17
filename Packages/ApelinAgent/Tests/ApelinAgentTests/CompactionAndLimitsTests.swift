@@ -17,7 +17,7 @@ struct CompactionAndLimitsTests {
         #expect(ContextNote.automaticCompactionRatio(tokens: 50_000, contextWindow: nil) == 0.75)
     }
 
-    private static let longReply
+    private static let longReply = String(repeating: "The build log says the hook loaded. ", count: 1200)
     private static let noSummary = ProviderFailure(message: "Anthropic compaction returned no summary")
 
     @Test(.timeLimit(.minutes(1)))

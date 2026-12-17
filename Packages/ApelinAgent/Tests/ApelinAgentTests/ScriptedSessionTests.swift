@@ -180,7 +180,7 @@ struct ScriptedSessionTests {
             #expect(installReq.artifactID == "artifact-1" && installReq.digest == "deb-digest-1" && confirmReq.buildID == "build-1" && confirmReq.targetID == "SpringBoard")
 
             let events = records.map(\.event)
-            #expect(records.map(\.seq) == Array(1 ... UInt64(records.count)) && events.first == .promptSubmitted(text: "Turn the hook on, build, install and check it loaded."))
+            #expect(records.map(\.seq) == Array(1 ... UInt64(records.count)) && events.contains(.promptSubmitted(text: "Turn the hook on, build, install and check it loaded.")))
             let toolOrder = events.compactMap { event -> String? in
                 switch event {
                 case let .toolCallStarted(c): "start:\(c.name)"

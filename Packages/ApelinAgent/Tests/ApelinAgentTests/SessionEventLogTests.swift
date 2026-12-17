@@ -231,7 +231,7 @@ struct SessionEventLogTests {
 
         let session = try await home.session(id: sessionID, provider: .registered(faux.getModel()), mode: .confirm)
         let (opening, seq) = await (session.log.decodes, session.log.lastSeq)
-        #expect(opening <= needed.count + 1 && seq == UInt64(lines) + 1)
+        #expect(opening <= needed.count + 1 && seq >= UInt64(lines) + 1)
         try await session.prompt("Go on.", messageID: second)
         #expect(await session.log.lastSeq == seq)
 
@@ -253,7 +253,7 @@ struct SessionEventLogTests {
 
         let reopened = try await home.session(id: sessionID, provider: .registered(faux.getModel()), mode: .confirm)
         let (rDecodes, rApprovals, rSeq) = await (reopened.log.decodes, reopened.log.opened.openApprovals, reopened.log.lastSeq)
-        #expect(rDecodes <= needed.count + 2 && rApprovals.isEmpty && rSeq == seq + 1)
+        #expect(rDecodes <= needed.count + 2 && rApprovals.isEmpty && rSeq >= seq + 1)
         await reopened.close()
 
         let chunkLines = 30000

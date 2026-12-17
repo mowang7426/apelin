@@ -8,7 +8,11 @@ import Testing
 struct ProviderBalanceTests {
     static let deepSeek = Data(#"{"is_available":false,"balance_infos":[{"currency":"CNY","total_balance":"0.30","granted_balance":"0.10","topped_up_balance":"0.20"},{"currency":"USD","total_balance":"-1.25","granted_balance":"0","topped_up_balance":"-1.25"}]}"#.utf8)
     static let openRouter = Data(#"{"data":{"total_credits":0.3,"total_usage":0.1}}"#.utf8)
-    static let noFetch: ProviderBalance.Fetch = { _ in
+    private static let apiKey = OAuthCredentials(
+        access: "test-balance-key", refresh: "", expires: .max,
+        extras: [ProviderModels.signInMethodExtra: .string(AgentSignInMethod.apiKey.rawValue)],
+    )
+    private static let noFetch: ProviderBalance.Fetch = { _ in
         Issue.record("An unsupported or unsigned account made a network request")
         throw CancellationError()
     }
@@ -89,7 +93,7 @@ struct ProviderBalanceTests {
 
     @Test
     func `fixed HTTPS GET accepts API keys but never custom hosts or OAuth`() async throws {
-        let key = OAuthCredentials(access: "test-balance-key", refresh: "", expires: .max)
+        let key = Self.apiKey
         let deep = try #require(ProviderBalance.request(.deepSeek, credentials: key))
         #expect(deep.url?.absoluteString == "https://api.deepseek.com/user/balance")
         #expect(deep.httpMethod == "GET" && deep.httpBody == nil && deep.timeoutInterval == 10)
@@ -116,7 +120,8 @@ struct ProviderBalanceTests {
 
     @Test
     func `stored account fetch and errors never return secrets or upstream bodies`() async throws {
-        let key = OAuthCredentials(access: "test-balance-key-SECRET", refresh: "", expires: .max)
+        var key = Self.apiKey
+        key.access = "test-balance-key-SECRET"
         let desk = AccountDesk(store: DeliveredCredentialSource([AgentProvider.openRouter.storeID: key]))
         let result = await desk.balance(for: .openRouter) { request in
             (Self.openRouter, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)

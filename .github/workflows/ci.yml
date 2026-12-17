@@ -1,9 +1,7 @@
-# Pushes and pull requests: test on the host and on an old iOS runtime, and in
-# parallel build and package the IDE and every extension (the four development
-# extensions, the agent tool extensions and the GPL assembler's
-# corresponding-source archive), keeping them for thirty days. Nothing is
-# published from here: a tag publishes, through `release.yml`, the
-# packages of its commit's run, once that run has passed.
+# Pushes and pull requests: run host tests, the old-runtime check and packaging
+# sequentially on the available Xcode runner, keeping verified artifacts for
+# thirty days. Nothing is published from here: a tag publishes only artifacts
+# from a successful CI run.
 name: CI
 
 on:
@@ -58,6 +56,7 @@ jobs:
   # The runtime is kept between runs: its first download is 5.4 GB.
   old-runtime:
     name: Old iOS runtime
+    needs: test
     runs-on: xcode-27
     timeout-minutes: 45
 
@@ -93,6 +92,7 @@ jobs:
 
   build:
     name: Build and verify Debian packages
+    needs: old-runtime
     runs-on: xcode-27
     timeout-minutes: 90
 

@@ -570,7 +570,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
     private func presentBalanceMessage(_ message: String, title: String = String(localized: "Account Balance")) {
         guard viewIfLoaded?.window != nil else { return }
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK", defaultValue: "好"), style: .default))
+        alert.addAction(UIAlertAction(title: String(localized: "Okay", defaultValue: "好"), style: .default))
         present(alert, animated: true)
     }
 

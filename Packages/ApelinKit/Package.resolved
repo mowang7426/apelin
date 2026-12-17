@@ -1,0 +1,23 @@
+{
+  "pins" : [
+    {
+      "identity" : "libarchive.xcframework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Lakr233/libarchive.xcframework.git",
+      "state" : {
+        "revision" : "8ad2cac40f705d2b8b03311c3c3714b0a50d15ce",
+        "version" : "1.0.2"
+      }
+    },
+    {
+      "identity" : "libgit2.xcframework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Lakr233/libgit2.xcframework.git",
+      "state" : {
+        "revision" : "983a47947dae35495cf367cf0bf7811ae59699e2",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 2
+}

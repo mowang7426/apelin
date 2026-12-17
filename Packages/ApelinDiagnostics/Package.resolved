@@ -1,0 +1,42 @@
+{
+  "originHash" : "b9e3b55436fbb2cd88ee455988f86a04a0691eece238fe93ea84c328b38bec78",
+  "pins" : [
+    {
+      "identity" : "icli",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/owngoal-dev/icli.git",
+      "state" : {
+        "revision" : "62a07b896db2e4b88f28e627f15f22f9f7d86deb",
+        "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "libarchive.xcframework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Lakr233/libarchive.xcframework.git",
+      "state" : {
+        "revision" : "8ad2cac40f705d2b8b03311c3c3714b0a50d15ce",
+        "version" : "1.0.2"
+      }
+    },
+    {
+      "identity" : "libgit2.xcframework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Lakr233/libgit2.xcframework.git",
+      "state" : {
+        "revision" : "983a47947dae35495cf367cf0bf7811ae59699e2",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
+      "state" : {
+        "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+        "version" : "1.8.2"
+      }
+    }
+  ],
+  "version" : 3
+}

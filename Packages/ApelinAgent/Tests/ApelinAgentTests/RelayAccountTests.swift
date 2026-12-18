@@ -1,6 +1,7 @@
 @testable import ApelinAgentWorker
 import ApelinProtocol
 import Foundation
+import KWWKAI
 import Testing
 
 @Suite("Relay accounts, custom endpoint balances and connection probes")

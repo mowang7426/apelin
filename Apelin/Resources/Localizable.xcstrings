@@ -103713,6 +103713,83 @@
           }
         }
       }
+    },
+    "The endpoint could not find the selected model or API route. Check the model ID, base URL and API format.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعثر نقطة النهاية على النموذج المحدد أو مسار API. تحقق من معرّف النموذج وعنوان URL الأساسي وتنسيق API."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Endpunkt hat das ausgewählte Modell oder die API-Route nicht gefunden. Prüfe Modell-ID, Basis-URL und API-Format."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El endpoint no encontró el modelo seleccionado o la ruta de la API. Comprueba el ID del modelo, la URL base y el formato de API."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le point de terminaison n’a pas trouvé le modèle sélectionné ou la route API. Vérifiez l’ID du modèle, l’URL de base et le format API."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’endpoint non ha trovato il modello selezionato o il percorso API. Controlla l’ID del modello, l’URL di base e il formato API."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エンドポイントで選択したモデルまたは API ルートが見つかりません。モデル ID、ベース URL、API 形式を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "엔드포인트에서 선택한 모델 또는 API 경로를 찾지 못했습니다. 모델 ID, 기본 URL 및 API 형식을 확인하십시오."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O endpoint não encontrou o modelo selecionado ou a rota da API. Confira o ID do modelo, a URL base e o formato da API."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эндпоинт не нашёл выбранную модель или маршрут API. Проверьте ID модели, базовый URL и формат API."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm cuối không tìm thấy mô hình đã chọn hoặc tuyến API. Hãy kiểm tra ID mô hình, URL cơ sở và định dạng API."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接口未找到所选模型或 API 路径。请检查模型 ID、基础 URL 和 API 格式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "介面找不到所選模型或 API 路徑。請檢查模型 ID、基礎 URL 和 API 格式。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

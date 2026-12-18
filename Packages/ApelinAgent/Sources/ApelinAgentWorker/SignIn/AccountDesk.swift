@@ -196,23 +196,38 @@ actor AccountDesk {
         }
         let model = (values[.defaultModel] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let format = values[.apiFormat] == "responses" ? "responses" : "chat-completions"
-        let path = format == "responses" ? "/responses" : "/chat/completions"
-        guard var url = URLComponents(string: base) else {
-            return AgentConnectionTestResponse(succeeded: false, message: "Enter a valid HTTP or HTTPS address.")
-        }
-        let trimmed = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        url.path = "/" + (trimmed.isEmpty ? "v1" : trimmed) + path
-        guard let endpoint = url.url else {
+        guard let endpoints = Self.connectionEndpoints(baseURL: base, format: format) else {
             return AgentConnectionTestResponse(succeeded: false, message: "Enter a valid HTTP or HTTPS address.")
         }
         let started = Date()
         let result = await ProviderConnectionTest.probe(
-            endpoint: endpoint, key: key, model: model.isEmpty ? "gpt-4o-mini" : model,
+            endpoint: endpoints.completion, modelsEndpoint: endpoints.models, key: key,
+            model: model.isEmpty ? nil : model,
             format: format, headers: values[.headers], userAgent: values[.userAgent],
         )
         var response = result
         response.latencyMilliseconds = Int(Date().timeIntervalSince(started) * 1000)
         return response
+    }
+
+    static func connectionEndpoints(baseURL: String, format: String) -> (completion: URL, models: URL)? {
+        guard var components = URLComponents(string: baseURL),
+              let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              components.host?.isEmpty == false, components.user == nil, components.password == nil,
+              components.query == nil, components.fragment == nil else { return nil }
+        let route = format == "responses" ? "responses" : "chat/completions"
+        var prefix = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        // Accept either a base URL (`https://host` or `/v1`) or a full endpoint URL.
+        for suffix in ["chat/completions", "responses"] where prefix == suffix || prefix.hasSuffix("/" + suffix) {
+            prefix = String(prefix.dropLast(suffix.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            break
+        }
+        if prefix.isEmpty { prefix = "v1" }
+        components.path = "/" + prefix + "/" + route
+        var models = components
+        models.path = "/" + prefix + "/models"
+        guard let completionURL = components.url, let modelsURL = models.url else { return nil }
+        return (completionURL, modelsURL)
     }
 
     private static func extra(_ key: String, in credentials: OAuthCredentials) -> String? {

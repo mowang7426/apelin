@@ -210,6 +210,12 @@ final class ProviderKeyFormController: FormTableController {
                     onSelect: { [weak self] in self?.testConnection(savingOnSuccess: false) },
                 ),
             ]
+            actions.append(.value(
+                "save.unverified", title: String(localized: "Save Without Verification"), style: .plain,
+                textColor: isSubmitting || isTesting || !isReady ? .tertiaryLabel : .tintColor,
+                centered: true, enabled: !isSubmitting && !isTesting && isReady,
+                onSelect: { [weak self] in self?.saveWithoutVerification() },
+            ))
             if onDelete != nil {
                 actions.append(.value(
                     "delete", title: String(localized: "Delete Instance"), style: .plain,
@@ -489,12 +495,21 @@ final class ProviderKeyFormController: FormTableController {
 
     // MARK: - Group
 
-    /// Groups already used by other endpoints, so a tag can be reused instead of retyped.
+    private var selectableGroups: [String] {
+        var values = Set(knownGroups.filter { !$0.isEmpty })
+        let current = groupValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !current.isEmpty { values.insert(current) }
+        return values.sorted()
+    }
+
+    /// Groups already used by other endpoints, plus the in-progress selection.
     private func loadGroups() {
         Task { [weak self] in
             guard let list = try? await ApelinService.app.agentAccountList() else { return }
             guard let self else { return }
-            let groups = Set(list.accounts.compactMap(\.group).filter { !$0.isEmpty })
+            let current = groupValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            var groups = Set(list.accounts.compactMap(\.group).filter { !$0.isEmpty })
+            if !current.isEmpty { groups.insert(current) }
             let merged = Array(groups).sorted()
             guard merged != knownGroups else { return }
             knownGroups = merged
@@ -504,14 +519,16 @@ final class ProviderKeyFormController: FormTableController {
 
     private func groupMenu() -> UIMenu {
         let current = groupValue
-        let groups = knownGroups
+        let groups = selectableGroups
         var children: [UIMenuElement] = groups.map { name in
             UIAction(title: name, state: name == current ? .on : .off) { [weak self] _ in self?.setGroup(name) }
         }
         if !current.isEmpty, !groups.contains(current) {
             children.insert(UIAction(title: current, state: .on) { [weak self] _ in self?.setGroup(current) }, at: 0)
         }
-        children.append(UIAction(title: String(localized: "New"), image: UIImage(systemName: "plus")) { [weak self] _ in self?.askGroupName() })
+        children.append(UIAction(title: String(localized: "New"), image: UIImage(systemName: "plus")) { [weak self] _ in
+            self?.deferGroupNamePrompt()
+        })
         if !groupValue.isEmpty {
             children.append(UIAction(title: String(localized: "None"), attributes: .destructive) { [weak self] _ in self?.setGroup("") })
         }
@@ -524,16 +541,24 @@ final class ProviderKeyFormController: FormTableController {
             message: String(localized: "Endpoints with the same group are listed together."),
             preferredStyle: .actionSheet,
         )
-        for name in knownGroups {
+        for name in selectableGroups {
             sheet.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in self?.setGroup(name) })
         }
-        sheet.addAction(UIAlertAction(title: String(localized: "New"), style: .default) { [weak self] _ in self?.askGroupName() })
+        sheet.addAction(UIAlertAction(title: String(localized: "New"), style: .default) { [weak self] _ in
+            self?.deferGroupNamePrompt()
+        })
         if !groupValue.isEmpty {
             sheet.addAction(UIAlertAction(title: String(localized: "None"), style: .destructive) { [weak self] _ in self?.setGroup("") })
         }
         sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         anchor(sheet)
         present(sheet, animated: true)
+    }
+
+    private func deferGroupNamePrompt() {
+        // Menu/action-sheet selections dismiss their presenter asynchronously.
+        // Wait one main-loop turn before presenting the text-entry alert.
+        DispatchQueue.main.async { [weak self] in self?.askGroupName() }
     }
 
     private func askGroupName() {
@@ -557,7 +582,11 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     private func setGroup(_ name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         groupValue = name
+        if !name.isEmpty, !knownGroups.contains(name) {
+            knownGroups = (knownGroups + [name]).sorted()
+        }
         refreshIdentityRows()
     }
 

@@ -173,7 +173,7 @@ enum Dispatcher {
         case .agentOpen, .agentPrompt, .agentSteer, .agentAbort, .agentCompact, .agentApprove, .agentAttach,
              .agentList, .agentClose, .agentRunCode, .agentCredentialImport, .agentAccountList, .agentSkillList,
              .agentBalance, .agentAPIConfiguration, .agentModelList, .agentModelActivate, .agentSignIn, .agentSignInRespond,
-             .agentSignInCancel, .agentSignOut:
+             .agentSignInCancel, .agentSignOut, .agentConnectionTest:
             return await AgentHandler.handle(request, host: host)
         }
     }

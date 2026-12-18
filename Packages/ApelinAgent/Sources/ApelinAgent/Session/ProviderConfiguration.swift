@@ -120,13 +120,65 @@ enum ProviderRegistration {
         headers.merge(extraHeaders) { _, custom in custom }
         if let userAgent = DeepSeekProvider.extra("userAgent", in: credentials) { headers["User-Agent"] = userAgent }
         model.headers = headers
+        let keys = RelayKeyPool.keys(primary: credentials.access, relayRaw: DeepSeekProvider.extra(AgentSignInField.relayAccounts.rawValue, in: credentials))
+        if keys.count > 1 {
+            let pool = RelayKeyPool.pool(for: storeID, keys: keys)
+            return ResolvedAuth(
+                model: model,
+                modelLabel: resolved.modelLabel,
+                authResolver: { _, _ in ResolvedProviderAuth(token: pool.next(), scheme: .bearer) },
+                providerSlots: resolved.providerSlots,
+                authResolvers: resolved.authResolvers,
+            )
+        }
         return ResolvedAuth(
             model: model,
             modelLabel: resolved.modelLabel,
-            authResolver: { _, _ in ResolvedProviderAuth(token: credentials.access, scheme: .bearer) },
+            authResolver: { _, _ in ResolvedProviderAuth(token: keys.first ?? credentials.access, scheme: .bearer) },
             providerSlots: resolved.providerSlots,
             authResolvers: resolved.authResolvers,
         )
+    }
+}
+
+/// Rotates the enabled keys of one endpoint so an exhausted key does not stall every request.
+final class RelayKeyPool: @unchecked Sendable {
+    private let lock = NSLock()
+    let keys: [String]
+    private var index = 0
+
+    private init(keys: [String]) { self.keys = keys }
+
+    func next() -> String {
+        lock.withLock {
+            defer { index = (index + 1) % max(keys.count, 1) }
+            return keys.indices.contains(index) ? keys[index] : keys.first ?? ""
+        }
+    }
+
+    nonisolated(unsafe) private static var pools: [String: RelayKeyPool] = [:]
+    private static let poolLock = NSLock()
+
+    static func pool(for storeID: String, keys: [String]) -> RelayKeyPool {
+        poolLock.withLock {
+            if let existing = pools[storeID], existing.keys == keys { return existing }
+            let pool = RelayKeyPool(keys: keys)
+            pools[storeID] = pool
+            return pool
+        }
+    }
+
+
+    /// Primary key first, then each enabled relay key, without duplicates.
+    static func keys(primary: String, relayRaw: String?) -> [String] {
+        var list = [primary]
+        if let relayRaw, let data = relayRaw.data(using: .utf8),
+           let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data) {
+            for row in rows where row.enabled {
+                if let key = row.apiKey, !key.isEmpty, !list.contains(key) { list.append(key) }
+            }
+        }
+        return list.filter { !$0.isEmpty }
     }
 }
 

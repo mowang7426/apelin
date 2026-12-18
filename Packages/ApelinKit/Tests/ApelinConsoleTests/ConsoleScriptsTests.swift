@@ -6,7 +6,7 @@ import XCTest
 
 final class ConsoleScriptsTests: XCTestCase {
     private static let notScripted: Set<AppOperation> = [
-        .agentAPIConfiguration, .agentBalance, .gitCredentialSet, .feedbackStar, .devicePasscodeSave,
+        .agentAPIConfiguration, .agentBalance, .agentConnectionTest, .gitCredentialSet, .feedbackStar, .devicePasscodeSave,
     ]
 
     private static func consoleFolder(_ name: String) -> URL {

@@ -1,36 +1,65 @@
 import ApelinProtocol
+import SnapKit
 import Then
 import UIKit
 
+/// Editor for one OpenAI-compatible endpoint: identity, connection, relay keys and balance.
 final class ProviderKeyFormController: FormTableController {
-    var onSubmit: (([AgentSignInField: String]) -> Void)?
+    /// Second argument asks the host to save without asking the provider to verify a model.
+    var onSubmit: (([AgentSignInField: String], Bool) -> Void)?
     var onSwitchMethod: ((AgentSignInMethod) -> Void)?
     var onDelete: (() -> Void)?
+    /// Second argument asks the host to save the values once the probe succeeds.
+    var onTestConnection: (([AgentSignInField: String], Bool) -> Void)?
+
     @objc dynamic var isSubmitting = false {
-        didSet {
-            if isViewLoaded {
-                updateSubmit()
-            }
-        }
+        didSet { if isViewLoaded { updateSubmit(); refreshActionRows() } }
+    }
+    @objc dynamic var isTesting = false {
+        didSet { if isViewLoaded { updateSubmit(); refreshActionRows() } }
     }
 
     private let keys: [SignInProgress.KeyField]
     private let alternatives: [AgentSignInMethod]
     private let initialValues: [String: String]
     private var fields: [AgentSignInField: UITextField] = [:]
+    private var rowCells: [AgentSignInField: UITableViewCell] = [:]
+    private var identityRows: [FormRow] = []
+    private var connectionRows: [FormRow] = []
+    private var modelRows: [FormRow] = []
+    private var otherRows: [FormRow] = []
+    private var apiFormatControl: UISegmentedControl?
+    private var colorControl: UIControl?
+    private var relayRows: [AgentRelayAccount] = []
     private var colorIndex = 0
+    private var apiFormatIndex = 0
+    private var balanceEnabled = true
+    private var balanceProtocol = "auto"
+    private var refreshMinutes = 15
+    private var warnThreshold = "1.00"
+    private let colorValues = ["blue", "orange", "green", "purple", "gray"]
 
-    private var isCustomEndpoint: Bool {
+    private(set) var provider: AgentProvider = .openAICompatible
+
+    var isCustomEndpoint: Bool {
         keys.contains { $0.field == .displayName }
     }
 
     private var visibleKeys: [SignInProgress.KeyField] {
-        isCustomEndpoint ? keys.filter { $0.field != .defaultModel } : keys
+        isCustomEndpoint ? keys.filter { $0.field != .defaultModel && $0.field != .relayAccounts } : keys
     }
 
-    @objc dynamic lazy var submitItem = UIBarButtonItem.text(String(localized: "Fetch Models")) { [weak self] in self?.submit() }.then {
-        $0.tintColor = .tintColor
-        $0.accessibilityLabel = String(localized: "Fetch Models")
+    @objc dynamic lazy var submitItem = UIBarButtonItem(
+        title: String(localized: "Fetch Models"),
+        primaryAction: UIAction { [weak self] _ in self?.submit() },
+        menu: UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] complete in
+            complete(self?.submitMenu() ?? [])
+        }]),
+    ).then { $0.tintColor = .tintColor }
+
+    private func submitMenu() -> [UIMenuElement] {
+        guard isCustomEndpoint else { return [] }
+        return [UIAction(title: String(localized: "Save Without Verification")) { [weak self] _ in self?.saveWithoutVerification() }]
     }
 
     init(keys: [SignInProgress.KeyField], alternatives: [AgentSignInMethod], initialValues: [String: String] = [:]) {
@@ -38,11 +67,18 @@ final class ProviderKeyFormController: FormTableController {
         self.alternatives = alternatives
         self.initialValues = initialValues
         super.init()
+        relayRows = Self.decodeRelay(initialValues[AgentSignInField.relayAccounts.rawValue])
+        balanceEnabled = initialValues[AgentSignInField.balanceEnabled.rawValue] != "0"
+        balanceProtocol = initialValues[AgentSignInField.balanceProtocol.rawValue] ?? "auto"
+        refreshMinutes = initialValues[AgentSignInField.refreshMinutes.rawValue].flatMap(Int.init) ?? 15
+        warnThreshold = initialValues[AgentSignInField.warnThreshold.rawValue] ?? "1.00"
+        apiFormatIndex = initialValues[AgentSignInField.apiFormat.rawValue] == "responses" ? 1 : 0
+        colorIndex = colorValues.firstIndex(of: initialValues[AgentSignInField.color.rawValue] ?? "blue") ?? 0
     }
 
-    private var apiFormatControl: UISegmentedControl?
-    private var colorControl: UIControl?
-    private let colorValues = ["blue", "orange", "green", "purple", "gray"]
+    func configure(provider: AgentProvider) {
+        self.provider = provider
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -50,27 +86,38 @@ final class ProviderKeyFormController: FormTableController {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 52
         if isCustomEndpoint {
-            submitItem.title = String(localized: "Test Connection", defaultValue: "测试连接")
-            submitItem.accessibilityLabel = String(localized: "Test Connection", defaultValue: "测试连接")
+            submitItem.title = String(localized: "Test Connection")
+            submitItem.accessibilityLabel = String(localized: "Test Connection")
         }
-        let identityFields: Set<AgentSignInField> = [.displayName, .color, .group]
-        var identityRows: [FormRow] = []
-        var connectionRows: [FormRow] = []
-        var modelRows: [FormRow] = []
-        var otherRows: [FormRow] = []
+        // Cells are built once so a refresh never discards what the user typed.
+        buildRows()
+        apply(sections(), animatingDifferences: false)
+        updateSubmit()
+    }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if !isSubmitting, let first = visibleKeys.first(where: { $0.field != .color && $0.field != .apiFormat }) {
+            fields[first.field]?.becomeFirstResponder()
+        }
+    }
+
+    // MARK: - Rows
+
+    private func buildRows() {
+        let identityFields: Set<AgentSignInField> = [.displayName, .color, .group]
         for (index, key) in visibleKeys.enumerated() {
             if key.field == .apiFormat {
                 let control = UISegmentedControl(items: [String(localized: "Chat Completions"), String(localized: "Responses API")])
-                control.selectedSegmentIndex = initialValues[key.field.rawValue] == "responses" ? 1 : 0
+                control.selectedSegmentIndex = apiFormatIndex
                 control.accessibilityLabel = key.field.title
+                control.addAction(UIAction { [weak self] _ in self?.updateSubmit() }, for: .valueChanged)
                 apiFormatControl = control
                 connectionRows.append(.view("format", cell: ProviderFormatCell(title: key.field.title, control: control)))
                 continue
             }
             if key.field == .color {
                 let colors: [UIColor] = [.systemBlue, .systemOrange, .systemGreen, .systemPurple, .systemGray]
-                colorIndex = colorValues.firstIndex(of: initialValues[key.field.rawValue] ?? key.defaultValue ?? "blue") ?? 0
                 let cell = ProviderColorCell(title: key.field.title, selectedIndex: colorIndex, colors: colors) { [weak self] index in
                     self?.colorIndex = index
                     self?.updateSubmit()
@@ -82,61 +129,73 @@ final class ProviderKeyFormController: FormTableController {
             let field = UITextField.formField(
                 placeholder: key.placeholder ?? (key.required ? key.field.title : String(localized: "Optional", defaultValue: "可选")),
                 accessibilityLabel: key.field.title, text: initialValues[key.field.rawValue] ?? key.defaultValue,
-                secure: key.secure, keyboard: key.field == .baseURL ? .URL : [.apiKey, .userAgent, .headers, .defaultModel].contains(key.field) ? .asciiCapable : .default,
-                contentType: key.field == .baseURL ? .URL : nil, returnKey: index == visibleKeys.count - 1 ? .go : .next,
-                onChange: { [weak self] in self?.updateSubmit() }, onReturn: { [weak self] in self?.advance(from: key.field) },
+                secure: key.secure,
+                keyboard: key.field == .baseURL ? .URL : [.apiKey, .userAgent, .headers].contains(key.field) ? .asciiCapable : .default,
+                contentType: key.field == .baseURL ? .URL : nil,
+                returnKey: index == visibleKeys.count - 1 ? .go : .next,
+                onChange: { [weak self] in self?.updateSubmit() },
+                onReturn: { [weak self] in self?.advance(from: key.field) },
             )
             fields[key.field] = field
             let cell = ProviderLabeledFieldCell(title: key.field.title, field: field)
+            rowCells[key.field] = cell
             let row = FormRow.view("field.\(key.field.rawValue)", cell: cell) { [weak field] in field?.becomeFirstResponder() }
             if identityFields.contains(key.field) {
                 identityRows.append(row)
-            } else if key.field == .defaultModel {
-                modelRows.append(row)
             } else if [.apiKey, .baseURL, .userAgent, .headers].contains(key.field) {
                 connectionRows.append(row)
+            } else if key.field == .defaultModel {
+                modelRows.append(row)
             } else {
                 otherRows.append(row)
             }
         }
-
         if isCustomEndpoint {
             connectionRows.insert(.value(
-                "platform", title: String(localized: "Platform", defaultValue: "平台"), detail: String(localized: "OpenAI-Compatible API", defaultValue: "OpenAI 兼容 API"),
+                "platform", title: String(localized: "Platform"), detail: String(localized: "OpenAI-Compatible API"),
                 style: .value1, detailColor: .secondaryLabel,
             ), at: 0)
         }
+    }
 
+    private func sections() -> [FormSection] {
         var sections: [FormSection] = []
-        if !identityRows.isEmpty {
-            sections.append(FormSection("identity", header: String(localized: "Identity", defaultValue: "标识"), footer: String(localized: "Choose a name, color and optional group for this endpoint."), rows: identityRows))
+        var identity = identityRows
+        if isCustomEndpoint {
+            identity.append(.value(
+                "relay.open", title: String(localized: "Accounts & API Groups"),
+                detail: relaySummary(), accessory: .disclosureIndicator,
+                onSelect: { [weak self] in self?.openRelayPage() },
+            ))
+        }
+        if !identity.isEmpty {
+            sections.append(FormSection(
+                "identity", header: String(localized: "Identity"),
+                footer: String(localized: "The name replaces the platform in the list, the conversation header and the model picker."),
+                rows: identity,
+            ))
         }
         if !connectionRows.isEmpty {
-            sections.append(FormSection("connection", header: String(localized: "Connection", defaultValue: "连接"), footer: String(localized: "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."), rows: connectionRows))
+            sections.append(FormSection(
+                "connection", header: String(localized: "Connection"),
+                footer: String(localized: "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."),
+                rows: connectionRows,
+            ))
         }
         if !modelRows.isEmpty {
-            sections.append(FormSection("models", header: String(localized: "Models", defaultValue: "模型"), rows: modelRows))
+            sections.append(FormSection("models", header: String(localized: "Models"), rows: modelRows))
         }
         if isCustomEndpoint {
-            let disabledSwitch = UISwitch()
-            disabledSwitch.isOn = true
-            disabledSwitch.isEnabled = false
-            let protocolRow = FormRow.value("balanceProtocol", title: String(localized: "Protocol", defaultValue: "协议"), detail: String(localized: "Automatic Detection", defaultValue: "自动检测"), accessory: .disclosureIndicator, enabled: false)
-            let refreshRow = FormRow.value("balanceRefresh", title: String(localized: "Refresh", defaultValue: "刷新"), detail: String(localized: "15 minutes", defaultValue: "15 分钟"), accessory: .disclosureIndicator, enabled: false)
-            let thresholdRow = FormRow.value("balanceThreshold", title: String(localized: "Threshold", defaultValue: "预警线"), detail: "1.00", enabled: false)
-            sections.append(FormSection(
-                "balance", header: String(localized: "Balance", defaultValue: "余额"),
-                footer: String(localized: "Custom endpoint balance APIs vary and are not queried. Official balance lookup is available for DeepSeek and OpenRouter only."),
-                rows: [
-                    .value("balanceEnabled", title: String(localized: "Enabled"), accessoryView: { disabledSwitch }, enabled: false),
-                    protocolRow, refreshRow, thresholdRow,
-                ],
-            ))
+            sections.append(balanceSection())
             var actions: [FormRow] = [
-                .action("test", title: String(localized: "Test Connection", defaultValue: "测试连接")) { [weak self] in self?.submit() },
+                .action(
+                    "test",
+                    title: isTesting ? String(localized: "Checking…") : String(localized: "Test Connection"),
+                    enabled: !isSubmitting && !isTesting && !(fields[.baseURL]?.text ?? "").isEmpty,
+                ) { [weak self] in self?.testConnection(savingOnSuccess: false) },
             ]
             if onDelete != nil {
-                actions.append(.action("delete", title: String(localized: "Delete Instance", defaultValue: "删除实例"), destructive: true) { [weak self] in self?.onDelete?() })
+                actions.append(.action("delete", title: String(localized: "Delete Instance"), destructive: true) { [weak self] in self?.onDelete?() })
             }
             sections.append(FormSection("actions", rows: actions))
         }
@@ -148,19 +207,61 @@ final class ProviderKeyFormController: FormTableController {
                 }
             }))
         }
-        updateSubmit()
-        apply(sections, animatingDifferences: false)
+        return sections
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if !isSubmitting, let first = visibleKeys.first {
-            fields[first.field]?.becomeFirstResponder()
+    private func balanceSection() -> FormSection {
+        FormSection(
+            "balance", header: String(localized: "Balance"),
+            footer: String(localized: "Detects New-API, One-API, OpenRouter and DeepSeek automatically."),
+            rows: [
+                .toggle("balanceEnabled", title: String(localized: "Enabled"), isOn: balanceEnabled) { [weak self] isOn in
+                    self?.balanceEnabled = isOn
+                },
+                .value(
+                    "balanceProtocol", title: String(localized: "Protocol"),
+                    detail: Self.protocolTitle(balanceProtocol), accessory: .disclosureIndicator,
+                    menu: { [weak self] in self?.protocolMenu() },
+                    onSelect: { [weak self] in self?.chooseProtocol() },
+                ),
+                .value(
+                    "balanceThreshold", title: String(localized: "Warning Threshold"), detail: warnThreshold,
+                    accessory: .disclosureIndicator,
+                    onSelect: { [weak self] in self?.editThreshold() },
+                ),
+                .value(
+                    "balanceRefresh", title: String(localized: "Refresh"),
+                    detail: Self.refreshTitle(refreshMinutes), accessory: .disclosureIndicator,
+                    menu: { [weak self] in self?.refreshMenu() },
+                    onSelect: { [weak self] in self?.chooseRefresh() },
+                ),
+            ],
+        )
+    }
+
+    private func relaySummary() -> String {
+        guard !relayRows.isEmpty else { return String(localized: "None") }
+        let enabled = relayRows.filter(\.enabled).count
+        return "\(enabled) / \(relayRows.count)"
+    }
+
+    private func openRelayPage() {
+        let page = RelayConfigurationController(accounts: relayRows)
+        page.onSave = { [weak self] rows in
+            guard let self else { return }
+            relayRows = rows
+            refreshIdentityRows()
+        }
+        if let navigation = navigationController {
+            navigation.pushViewController(page, animated: true)
+        } else {
+            presentPageAsFormSheet(page)
         }
     }
 
-    private var values: [AgentSignInField: String] {
-        // Preserve saved defaultModel while editing key/endpoint fields.
+    // MARK: - Values
+
+    var values: [AgentSignInField: String] {
         var result: [AgentSignInField: String] = [:]
         if let defaultModel = initialValues[AgentSignInField.defaultModel.rawValue] {
             result[.defaultModel] = defaultModel
@@ -172,12 +273,20 @@ final class ProviderKeyFormController: FormTableController {
         if keys.contains(where: { $0.field == .color }) {
             result[.color] = colorValues[colorIndex]
         }
+        if isCustomEndpoint {
+            result[.balanceEnabled] = balanceEnabled ? "1" : "0"
+            result[.balanceProtocol] = balanceProtocol
+            result[.refreshMinutes] = String(refreshMinutes)
+            result[.warnThreshold] = warnThreshold
+            if let data = try? JSONEncoder().encode(relayRows), let text = String(data: data, encoding: .utf8) {
+                result[.relayAccounts] = text
+            }
+        }
         return result
     }
 
-    @objc private dynamic var isReady: Bool {
+    @objc dynamic var isReady: Bool {
         keys.allSatisfy { key in
-            // Custom endpoints fetch their model list after the connection test.
             if isCustomEndpoint, key.field == .defaultModel { return true }
             guard key.required else { return true }
             if key.field == .apiFormat { return apiFormatControl?.selectedSegmentIndex != UISegmentedControl.noSegment }
@@ -186,7 +295,7 @@ final class ProviderKeyFormController: FormTableController {
         }
     }
 
-    @objc private dynamic func updateSubmit() {
+    @objc dynamic func updateSubmit() {
         submitItem.isEnabled = isReady && !isSubmitting
         fields.values.forEach { $0.isEnabled = !isSubmitting }
         apiFormatControl?.isEnabled = !isSubmitting
@@ -194,19 +303,177 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     private func advance(from field: AgentSignInField) {
-        guard let index = keys.firstIndex(where: { $0.field == field }),
-              let next = keys.dropFirst(index + 1).first(where: { $0.field != .defaultModel }),
+        guard let index = visibleKeys.firstIndex(where: { $0.field == field }),
+              let next = visibleKeys.dropFirst(index + 1).first(where: { [.color, .apiFormat].contains($0.field) == false }),
               let nextField = fields[next.field] else { submit(); return }
         nextField.becomeFirstResponder()
     }
 
-    @objc private dynamic func submit() {
+    @objc dynamic func submit() {
+        guard isReady, !isSubmitting else { return }
+        if isCustomEndpoint {
+            // The endpoint's own probe is the gate: save only after it answers.
+            testConnection(savingOnSuccess: true)
+        } else {
+            view.endEditing(true)
+            onSubmit?(values, false)
+        }
+    }
+
+    @objc dynamic func saveWithoutVerification() {
         guard isReady, !isSubmitting else { return }
         view.endEditing(true)
-        onSubmit?(values)
+        onSubmit?(values, true)
+    }
+
+    private func testConnection(savingOnSuccess: Bool) {
+        guard !isSubmitting, !isTesting else { return }
+        view.endEditing(true)
+        isTesting = true
+        onTestConnection?(values, savingOnSuccess)
+    }
+
+    // MARK: - Balance editing
+
+    static func protocolTitle(_ value: String) -> String {
+        switch value {
+        case "new-api": String(localized: "New-API Standard")
+        case "one-api": String(localized: "One-API Standard")
+        case "openrouter": String(localized: "OpenRouter Credits")
+        case "deepseek": String(localized: "DeepSeek Balance")
+        default: String(localized: "Automatic Detection")
+        }
+    }
+
+    static func refreshTitle(_ minutes: Int) -> String {
+        switch minutes {
+        case 5: String(localized: "5 minutes")
+        case 30: String(localized: "30 minutes")
+        case 60: String(localized: "1 hour")
+        default: String(localized: "15 minutes")
+        }
+    }
+
+    private var protocolOptions: [(String, String)] {
+        [
+            ("auto", String(localized: "Automatic Detection")),
+            ("new-api", String(localized: "New-API Standard")),
+            ("one-api", String(localized: "One-API Standard")),
+            ("openrouter", String(localized: "OpenRouter Credits")),
+            ("deepseek", String(localized: "DeepSeek Balance")),
+        ]
+    }
+
+    private func protocolMenu() -> UIMenu {
+        UIMenu(children: protocolOptions.map { value, title in
+            UIAction(title: title, state: value == balanceProtocol ? .on : .off) { [weak self] _ in
+                self?.setProtocol(value)
+            }
+        })
+    }
+
+    private func setProtocol(_ value: String) {
+        balanceProtocol = value
+        balanceEnabled = true
+        refreshBalanceRows()
+    }
+
+    private func chooseProtocol() {
+        let sheet = UIAlertController(
+            title: String(localized: "Protocol"),
+            message: String(localized: "Detects New-API, One-API, OpenRouter and DeepSeek automatically."),
+            preferredStyle: .actionSheet,
+        )
+        for (value, title) in protocolOptions {
+            sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in self?.setProtocol(value) })
+        }
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        anchor(sheet)
+        present(sheet, animated: true)
+    }
+
+    private func refreshMenu() -> UIMenu {
+        UIMenu(children: [5, 15, 30, 60].map { minutes in
+            UIAction(title: Self.refreshTitle(minutes), state: minutes == refreshMinutes ? .on : .off) { [weak self] _ in
+                self?.setRefresh(minutes)
+            }
+        })
+    }
+
+    private func setRefresh(_ minutes: Int) {
+        refreshMinutes = minutes
+        refreshBalanceRows()
+    }
+
+    private func chooseRefresh() {
+        let sheet = UIAlertController(title: String(localized: "Refresh"), message: nil, preferredStyle: .actionSheet)
+        for minutes in [5, 15, 30, 60] {
+            sheet.addAction(UIAlertAction(title: Self.refreshTitle(minutes), style: .default) { [weak self] _ in self?.setRefresh(minutes) })
+        }
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        anchor(sheet)
+        present(sheet, animated: true)
+    }
+
+    private func editThreshold() {
+        let alert = UIAlertController(
+            title: String(localized: "Warning Threshold"),
+            message: String(localized: "Warns when the balance falls below this amount."),
+            preferredStyle: .alert,
+        )
+        alert.addTextField { [warnThreshold] field in
+            field.placeholder = "1.00"
+            field.text = warnThreshold
+            field.keyboardType = .decimalPad
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let text = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty {
+                warnThreshold = ""
+            } else if let value = Double(text), value >= 0 {
+                warnThreshold = String(format: "%.2f", value)
+            } else {
+                presentNotice(title: "Enter a Number", message: "Enter a warning threshold as a number.")
+                return
+            }
+            refreshBalanceRows()
+        })
+        present(alert, animated: true)
+    }
+
+    private func anchor(_ sheet: UIAlertController) {
+        guard let popover = sheet.popoverPresentationController else { return }
+        popover.sourceView = view
+        popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+    }
+
+    // MARK: - Targeted refresh
+
+    private func refreshBalanceRows() {
+        updateSubmit()
+        guard isViewLoaded else { return }
+        apply(sections(), changedIDs: ["balance"], animatingDifferences: false)
+    }
+
+    private func refreshIdentityRows() {
+        updateSubmit()
+        guard isViewLoaded else { return }
+        apply(sections(), changedIDs: ["relay.open"], animatingDifferences: false)
+    }
+
+    private func refreshActionRows() {
+        guard isViewLoaded else { return }
+        apply(sections(), changedIDs: ["test"], animatingDifferences: false)
+    }
+
+    private static func decodeRelay(_ raw: String?) -> [AgentRelayAccount] {
+        guard let raw, let data = raw.data(using: .utf8),
+              let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data) else { return [] }
+        return rows
     }
 }
-
 
 /// iOS Settings-style labeled value row used by the custom endpoint editor.
 private final class ProviderLabeledFieldCell: UITableViewCell {
@@ -303,7 +570,6 @@ private final class ProviderColorChoiceControl: UIControl {
         fatalError("Use init(colors:selectedIndex:onChange:)")
     }
 }
-
 
 private final class ProviderFormatCell: UITableViewCell {
     init(title: String, control: UISegmentedControl) {

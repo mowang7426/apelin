@@ -78,13 +78,19 @@ struct ProviderBalanceTests {
     func `only official provider identities can select an endpoint`() async {
         let store = DeliveredCredentialSource()
         let desk = AccountDesk(store: store)
-        for provider in AgentProvider.signInOrder where provider != .deepSeek && provider != .openRouter {
+        for provider in AgentProvider.signInOrder where provider != .deepSeek && provider != .openRouter
+            && provider.kind != .openAICompatible {
             #expect(ProviderBalance.endpoint(provider) == nil)
             #expect(ProviderBalance.parse(Self.openRouter, provider: provider).status == .unsupported)
             let result = await desk.balance(for: provider, fetch: Self.noFetch)
             #expect(result.status == .unsupported)
         }
         #expect(ProviderBalance.endpoint(.openAICompatibleEndpoint(7)) == nil)
+        // Custom endpoints are queried through their own configured base URL.
+        for provider: AgentProvider in [.openAICompatible, .openAICompatibleEndpoint(7)] {
+            let result = await desk.balance(for: provider, fetch: Self.noFetch)
+            #expect(result.status == .notSignedIn)
+        }
         for provider: AgentProvider in [.deepSeek, .openRouter] {
             let result = await desk.balance(for: provider, fetch: Self.noFetch)
             #expect(result.status == .notSignedIn)

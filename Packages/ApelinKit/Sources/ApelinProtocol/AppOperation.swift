@@ -16,6 +16,7 @@ public enum AppOperation: String, Codable, CaseIterable, Sendable {
     case agentRunCode, agentCredentialImport, agentAccountList, agentSkillList, agentAPIConfiguration
     case agentBalance
     case agentModelList, agentModelActivate, agentSignIn, agentSignInRespond, agentSignInCancel, agentSignOut
+    case agentConnectionTest
     case toolHostOpen, toolHostClose, toolHostCall
     case gitStatus, gitDiff, gitStage, gitUnstage, gitCommit, gitInit, gitClone, gitCloneInto, gitFetch, gitPull, gitPush
     case gitSettings, gitAuthorSet, gitCredentialSet, gitCredentialRemove, gitRepositoryCreate, gitIssueCreate, gitSquash
@@ -41,7 +42,8 @@ public enum AppOperation: String, Codable, CaseIterable, Sendable {
              .devicePasscodeState, .devicePasscodeSave, .devicePasscodeRemove: .diagnostics
         case .agentOpen, .agentPrompt, .agentSteer, .agentAbort, .agentCompact, .agentApprove, .agentAttach, .agentList,
              .agentClose, .agentRunCode, .agentCredentialImport, .agentAccountList, .agentSkillList, .agentAPIConfiguration,
-             .agentBalance, .agentModelList, .agentModelActivate, .agentSignIn, .agentSignInRespond, .agentSignInCancel, .agentSignOut: .agent
+             .agentBalance, .agentModelList, .agentModelActivate, .agentSignIn, .agentSignInRespond, .agentSignInCancel, .agentSignOut,
+             .agentConnectionTest: .agent
         case .toolHostOpen, .toolHostClose, .toolHostCall: .toolHost
         case .gitStatus, .gitDiff, .gitStage, .gitUnstage, .gitCommit, .gitInit, .gitClone, .gitCloneInto, .gitFetch,
              .gitPull, .gitPush, .gitSettings, .gitAuthorSet, .gitCredentialSet, .gitCredentialRemove, .gitRepositoryCreate,
@@ -122,6 +124,7 @@ public enum AppOperation: String, Codable, CaseIterable, Sendable {
         case .agentSignInRespond: AgentSignInRespondRequest.self
         case .agentSignInCancel: AgentSignInCancelRequest.self
         case .agentSignOut: AgentSignOutRequest.self
+        case .agentConnectionTest: AgentConnectionTestRequest.self
         case .toolHostOpen: ToolHostOpenRequest.self
         case .toolHostClose: ToolHostCloseRequest.self
         case .toolHostCall: ToolHostCallRequest.self

@@ -74,6 +74,11 @@ extension AgentSignInField {
         case .headers: String(localized: "Request Headers")
         case .group: String(localized: "Account & API Group", defaultValue: "账号与 API 分组")
         case .color: String(localized: "Color")
+        case .balanceEnabled: String(localized: "Enabled")
+        case .balanceProtocol: String(localized: "Protocol")
+        case .refreshMinutes: String(localized: "Refresh")
+        case .warnThreshold: String(localized: "Warning Threshold")
+        case .relayAccounts: String(localized: "Accounts & API Groups")
         }
     }
 }

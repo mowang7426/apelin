@@ -23,6 +23,8 @@ public enum AgentSignInField: String, Codable, Sendable, CaseIterable {
     case baseURL = "baseUrl"
     case defaultModel, callbackURL
     case displayName, apiFormat, userAgent, headers, group, color
+    case balanceEnabled, balanceProtocol, refreshMinutes, warnThreshold
+    case relayAccounts
 }
 
 public struct AgentAccount: Codable, Sendable, Equatable {
@@ -40,6 +42,13 @@ public struct AgentAccount: Codable, Sendable, Equatable {
     public var usesAPIKey: Bool?
     public var reasoningEfforts: [String: [AgentReasoningEffort]]?
     public var serviceTiers: [String: [AgentServiceTier]]?
+    /// Balance polling settings saved with the account.
+    public var balanceEnabled: Bool?
+    public var balanceProtocol: String?
+    public var refreshMinutes: Int?
+    public var warnThreshold: String?
+    /// Additional API keys managed as relay accounts, used in order.
+    public var relayAccounts: [AgentRelayAccount]?
     public var isAPIKeyAccount: Bool {
         usesAPIKey ?? (method == .apiKey)
     }
@@ -50,11 +59,28 @@ public struct AgentAccount: Codable, Sendable, Equatable {
         apiFormat: String? = nil, expiresAt: Date? = nil, models: [String]? = nil,
         usesAPIKey: Bool? = nil, reasoningEfforts: [String: [AgentReasoningEffort]]? = nil,
         serviceTiers: [String: [AgentServiceTier]]? = nil,
+        balanceEnabled: Bool? = nil, balanceProtocol: String? = nil, refreshMinutes: Int? = nil, warnThreshold: String? = nil,
+        relayAccounts: [AgentRelayAccount]? = nil,
     ) {
         self.provider = provider; self.method = method; self.alternativeMethods = alternativeMethods
         self.signedIn = signedIn; self.account = account; self.displayName = displayName; self.group = group
         self.color = color; self.apiFormat = apiFormat; self.expiresAt = expiresAt; self.models = models
         self.usesAPIKey = usesAPIKey; self.reasoningEfforts = reasoningEfforts; self.serviceTiers = serviceTiers
+        self.balanceEnabled = balanceEnabled; self.balanceProtocol = balanceProtocol
+        self.refreshMinutes = refreshMinutes; self.warnThreshold = warnThreshold; self.relayAccounts = relayAccounts
+    }
+}
+
+/// One API key inside an OpenAI-compatible endpoint, tried in list order.
+public struct AgentRelayAccount: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var enabled: Bool
+    /// Present only when the list is created or replaced; stored keys never travel back to the app.
+    public var apiKey: String?
+
+    public init(id: String, name: String, enabled: Bool = true, apiKey: String? = nil) {
+        self.id = id; self.name = name; self.enabled = enabled; self.apiKey = apiKey
     }
 }
 
@@ -155,6 +181,28 @@ public struct AgentSignOutRequest: OperationRequest {
     }
 }
 
+/// Probes submitted endpoint values without saving them, so a form can test before it commits.
+public struct AgentConnectionTestRequest: OperationRequest {
+    public typealias Response = AgentConnectionTestResponse
+    public static let operation = AppOperation.agentConnectionTest
+    public var provider: AgentProvider
+    public var values: [String: String]
+    public init(provider: AgentProvider, values: [String: String]) {
+        self.provider = provider; self.values = values
+    }
+}
+
+public struct AgentConnectionTestResponse: Codable, Sendable, Equatable {
+    public var succeeded: Bool
+    /// Locally generated explanation only; upstream error bodies are never returned.
+    public var message: String?
+    public var model: String?
+    public var latencyMilliseconds: Int?
+    public init(succeeded: Bool, message: String? = nil, model: String? = nil, latencyMilliseconds: Int? = nil) {
+        self.succeeded = succeeded; self.message = message; self.model = model; self.latencyMilliseconds = latencyMilliseconds
+    }
+}
+
 public extension ApelinService {
     func agentAccountList() async throws -> AgentAccountListResponse {
         try await send(AgentAccountListRequest())
@@ -186,5 +234,13 @@ public extension ApelinService {
 
     func agentSignOut(provider: AgentProvider) async throws {
         _ = try await send(AgentSignOutRequest(provider: provider))
+    }
+
+    func agentConnectionTest(provider: AgentProvider, values: [String: String]) async throws -> AgentConnectionTestResponse {
+        try await send(AgentConnectionTestRequest(provider: provider, values: values))
+    }
+
+    func agentConnectionTest(provider: AgentProvider, fields: [AgentSignInField: String]) async throws -> AgentConnectionTestResponse {
+        try await agentConnectionTest(provider: provider, values: Dictionary(uniqueKeysWithValues: fields.map { ($0.key.rawValue, $0.value) }))
     }
 }

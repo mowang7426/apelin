@@ -2,7 +2,8 @@ import ApelinProtocol
 import Foundation
 import KWWKAI
 
-/// Only documented account-balance APIs. No model calls, OAuth refresh, or usage estimates.
+/// Balance queries for providers with a documented endpoint, plus the relay
+/// protocols Apelin can auto-detect on an OpenAI-compatible base URL.
 enum ProviderBalance {
     typealias Fetch = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
     static let maximumBytes = 64 * 1024
@@ -30,11 +31,145 @@ enum ProviderBalance {
                   parts.port == nil || parts.port == 443, parts.user == nil, parts.password == nil,
                   parts.query == nil, parts.fragment == nil else { return nil }
         }
+        return signed(url, credentials.access)
+    }
+
+    private static func signed(_ url: URL, _ key: String) -> URLRequest {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(credentials.access)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         return request
+    }
+
+    // MARK: - Relay protocols on a configured base URL
+
+    struct Candidate: Sendable, Equatable {
+        var source: String
+        var url: URL
+    }
+
+    /// Candidate balance endpoints derived from the endpoint the user configured.
+    /// Never invents a host: every URL shares the base URL's scheme, host and port.
+    static func candidates(base: String, key: String) -> [Candidate] {
+        guard !key.isEmpty, key.utf8.count <= 4096, key.utf8.allSatisfy({ (33 ... 126).contains($0) }),
+              let parts = URLComponents(string: base), let host = parts.host?.lowercased(),
+              ["https", "http"].contains(parts.scheme?.lowercased() ?? ""),
+              parts.user == nil, parts.password == nil else { return [] }
+        let scheme = parts.scheme?.lowercased() ?? "https"
+        let port = parts.port.map { ":\($0)" } ?? ""
+        let origin = "\(scheme)://\(host)\(port)"
+        let prefix = parts.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        // `/v1/`-style deployments keep their prefix; bare hosts get the documented roots.
+        let prefixPath = prefix.isEmpty ? "" : prefix + "/"
+        var list: [Candidate] = []
+        var seen = Set<URL>()
+        func add(_ source: String, _ path: String) {
+            guard let url = URL(string: origin + "/" + path), seen.insert(url).inserted else { return }
+            list.append(Candidate(source: source, url: url))
+        }
+        for (source, path) in [
+            ("deepseek", "user/balance"),
+            ("openrouter", "api/v1/credits"),
+            ("one-api", "api/user/self"),
+            ("one-api", "api/usage/token"),
+            ("new-api", "api/user/self"),
+        ] {
+            add(source, prefixPath + path)
+        }
+        if !prefix.isEmpty {
+            // DeepSeek- and OpenRouter-style paths sit at the host root, not under /v1.
+            add("deepseek", "user/balance")
+            add("openrouter", "api/v1/credits")
+        }
+        return list
+    }
+
+    static func query(provider: AgentProvider, base: String, key: String, protocolHint: String?, fetch: Fetch = fetch) async -> AgentBalanceResponse {
+        let ordered = candidates(base: base, key: key)
+        guard !ordered.isEmpty else {
+            return AgentBalanceResponse(provider: provider, status: .unsupported, message: "This endpoint has no usable balance address.")
+        }
+        let hint = protocolHint ?? "auto"
+        let orderedByHint = ordered.filter { $0.source == hint } + ordered.filter { $0.source != hint }
+        var last: AgentBalanceResponse?
+        for candidate in orderedByHint {
+            try? Task.checkCancellation()
+            do {
+                let (data, response) = try await fetch(signed(candidate.url, key))
+                guard response.url == candidate.url else { continue }
+                switch response.statusCode {
+                case 200:
+                    if let parsed = parseRelay(data, source: candidate.source) {
+                        var result = parsed
+                        result.provider = provider
+                        result.checkedAt = Date()
+                        result.source = candidate.source
+                        return result
+                    }
+                    last = AgentBalanceResponse(provider: provider, status: .invalidResponse)
+                case 401, 403:
+                    last = AgentBalanceResponse(provider: provider, status: .permissionDenied, message: "The endpoint rejected this key for balance queries. It may still work for chat.")
+                case 429:
+                    last = AgentBalanceResponse(provider: provider, status: .rateLimited)
+                case 404, 405:
+                    continue
+                default:
+                    last = AgentBalanceResponse(provider: provider, status: .unavailable)
+                }
+            } catch is CancellationError {
+                return AgentBalanceResponse(provider: provider, status: .unavailable)
+            } catch let error as URLError where error.code == .timedOut {
+                last = AgentBalanceResponse(provider: provider, status: .timedOut)
+            } catch {
+                last = AgentBalanceResponse(provider: provider, status: .unavailable)
+            }
+        }
+        var response = last ?? AgentBalanceResponse(provider: provider, status: .unavailable)
+        response.message = response.message ?? "This endpoint does not report a balance."
+        return response
+    }
+
+    /// Parses every documented relay shape. A shape that does not match is skipped.
+    static func parseRelay(_ data: Data, source: String) -> AgentBalanceResponse? {
+        guard data.count <= maximumBytes, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        let body = (object["data"] as? [String: Any]) ?? object
+        switch source {
+        case "deepseek":
+            return parse(data, provider: .deepSeek).flatMap { $0.status == .available ? $0 : nil }
+        case "openrouter":
+            return parse(data, provider: .openRouter).flatMap { $0.status == .available ? $0 : nil }
+        case "new-api", "one-api":
+            guard let quota = number(body["quota"] ?? body["remain_quota"] ?? body["total_available"]) else { return nil }
+            let used = number(body["used_quota"] ?? body["used"]) ?? 0
+            let granted = number(body["total_granted"])
+            let unitPerUSD = number(body["quota_per_unit"]) ?? 500_000
+            guard unitPerUSD > 0 else { return nil }
+            let remaining = quota / unitPerUSD
+            let amount = AgentBalanceAmount(
+                currency: "USD",
+                remaining: String(format: "%.2f", remaining),
+                granted: granted.map { String(format: "%.2f", $0 / unitPerUSD) },
+                toppedUp: nil,
+                totalCredits: nil,
+                totalUsage: String(format: "%.2f", used / unitPerUSD),
+            )
+            return AgentBalanceResponse(provider: .openAICompatible, status: .available, balances: [amount], isAvailable: remaining > 0)
+        default:
+            return nil
+        }
+    }
+
+    /// Booleans, nulls and non-finite values are rejected instead of becoming zero.
+    private static func number(_ value: Any?) -> Double? {
+        if value is Bool { return nil }
+        switch value {
+        case let value as Double: value.isFinite ? value : nil
+        case let value as Int: Double(value)
+        case let value as NSNumber: value.doubleValue.isFinite ? value.doubleValue : nil
+        case let value as String: Double(value).flatMap { $0.isFinite ? $0 : nil }
+        default: nil
+        }
     }
 
     static func query(_ provider: AgentProvider, credentials: OAuthCredentials, fetch: Fetch = fetch) async -> AgentBalanceResponse {
@@ -75,14 +210,14 @@ enum ProviderBalance {
                           currencies.insert(item.currency).inserted else { throw InvalidResponse() }
                     return AgentBalanceAmount(currency: item.currency, remaining: item.total_balance.text, granted: item.granted_balance.text, toppedUp: item.topped_up_balance.text)
                 }
-                return AgentBalanceResponse(provider: provider, status: .available, balances: amounts, isAvailable: body.is_available, checkedAt: Date())
+                return AgentBalanceResponse(provider: provider, status: .available, balances: amounts, isAvailable: body.is_available, checkedAt: Date(), source: "deepseek")
             case .openRouter:
                 let body = try decoder.decode(OpenRouterBalance.self, from: data).data
                 guard body.total_credits.value >= 0, body.total_usage.value >= 0 else { throw InvalidResponse() }
                 var credits = body.total_credits.value, usage = body.total_usage.value, remaining = Decimal()
                 guard NSDecimalSubtract(&remaining, &credits, &usage, .plain) == .noError, !remaining.isNaN else { throw InvalidResponse() }
                 let amount = AgentBalanceAmount(currency: "USD", remaining: NSDecimalNumber(decimal: remaining).stringValue, totalCredits: body.total_credits.text, totalUsage: body.total_usage.text)
-                return AgentBalanceResponse(provider: provider, status: .available, balances: [amount], checkedAt: Date())
+                return AgentBalanceResponse(provider: provider, status: .available, balances: [amount], checkedAt: Date(), source: "openrouter")
             default: return AgentBalanceResponse(provider: provider, status: .unsupported)
             }
         } catch {

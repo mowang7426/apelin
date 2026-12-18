@@ -218,8 +218,10 @@ final class ProviderLoginController: LoginPageController {
             autoOpen(page, copying: nil)
         case let .keys(keys):
             let form = ProviderKeyFormController(keys: keys, alternatives: methods.filter { $0 != method }, initialValues: savedValues)
-            form.onSubmit = { [weak self] in self?.send($0) }
+            form.configure(provider: provider)
+            form.onSubmit = { [weak self] values, saveWithoutVerification in self?.send(values, saveWithoutVerification: saveWithoutVerification) }
             form.onSwitchMethod = { [weak self] in self?.switchMethod(to: $0) }
+            form.onTestConnection = { [weak self, weak form] values, saving in self?.testConnection(values, form: form, savingOnSuccess: saving) }
             if isEditingConfiguration, provider.kind == .openAICompatible {
                 form.onDelete = { [weak self] in self?.deleteCustomEndpoint() }
             }
@@ -371,7 +373,33 @@ final class ProviderLoginController: LoginPageController {
         }
     }
 
-    private func send(_ values: [AgentSignInField: String]) {
+    /// Probing first keeps an unverified endpoint from being saved.
+    private func testConnection(_ values: [AgentSignInField: String], form: ProviderKeyFormController?, savingOnSuccess: Bool) {
+        guard !submitting else { return }
+        Task { [weak self, weak form] in
+            guard let self else { return }
+            let result: AgentConnectionTestResponse
+            do {
+                result = try await TaskRunner.runProviderProgress(title: "Testing Connection", from: self) {
+                    try await ApelinService.app.agentConnectionTest(provider: provider, fields: values)
+                }
+            } catch {
+                form?.isTesting = false
+                presentNotice(title: "Unable to Test", message: error.readableMessage)
+                return
+            }
+            form?.isTesting = false
+            guard result.succeeded else {
+                presentNotice(title: "Test Failed", message: result.message ?? "The endpoint did not answer.")
+                return
+            }
+            let detail = [result.model, result.latencyMilliseconds.map { "\($0) ms" }].compactMap { $0 }.joined(separator: " · ")
+            presentNotice(title: "Connection Works", message: detail.isEmpty ? "The endpoint answered." : detail)
+            if savingOnSuccess { send(values, saveWithoutVerification: true) }
+        }
+    }
+
+    private func send(_ values: [AgentSignInField: String], saveWithoutVerification: Bool = false) {
         guard let handle, !submitting else { return }
         submitting = true
         render()
@@ -381,7 +409,7 @@ final class ProviderLoginController: LoginPageController {
                 try await TaskRunner.runProviderProgress(title: "Fetching Models", from: self, cancel: {
                     try? await ApelinService.app.agentSignInCancel(taskID: handle.taskID)
                 }) {
-                    try await ApelinService.app.agentSignInRespond(taskID: handle.taskID, fields: values, verifyModel: false)
+                    try await ApelinService.app.agentSignInRespond(taskID: handle.taskID, fields: values, verifyModel: saveWithoutVerification ? false : nil)
                     for try await event in ApelinService.app.events(of: handle) {
                         self.receive(event)
                         if self.progress.isFinished {

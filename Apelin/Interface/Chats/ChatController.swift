@@ -557,7 +557,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                         return line
                     }
                     message = lines.isEmpty ? String(localized: "No balance details were returned.") : lines.joined(separator: "\n")
-                case .unsupported: message = String(localized: "Official balance lookup is supported for saved DeepSeek and OpenRouter API keys only.")
+                case .unsupported: message = String(localized: "Balance lookup needs a saved DeepSeek or OpenRouter API key, or an OpenAI-compatible endpoint that reports a balance.")
                 case .notSignedIn: message = String(localized: "Sign in to this provider first.")
                 case .permissionDenied: message = result.message ?? String(localized: "The provider denied access to balance information.")
                 case .rateLimited: message = String(localized: "The provider is rate limiting balance requests. Try again later.")

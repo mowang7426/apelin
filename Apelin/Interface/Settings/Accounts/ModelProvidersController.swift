@@ -31,6 +31,11 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
                 let list = try await ApelinService.app.agentAccountList()
                 guard !Task.isCancelled, let self else { return }
                 accounts = list.accounts
+                for account in list.accounts where account.provider.kind == .openAICompatible {
+                    let key = "modelProvider.displayName.\(account.provider.rawValue)"
+                    if let name = account.displayName, !name.isEmpty { UserDefaults.standard.set(name, forKey: key) }
+                    else { UserDefaults.standard.removeObject(forKey: key) }
+                }
                 failure = nil
             } catch {
                 guard !Task.isCancelled, let self else { return }
@@ -58,13 +63,23 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
             return
         }
         let shown = query.isEmpty ? accounts : accounts.filter {
-            $0.provider.displayName.localizedStandardContains(query) || ($0.account ?? "").localizedStandardContains(query)
+            ( $0.displayName ?? $0.provider.displayName ).localizedStandardContains(query)
+                || ($0.account ?? "").localizedStandardContains(query) || ($0.group ?? "").localizedStandardContains(query)
         }
-        let groups: [(id: String, title: String, items: [AgentAccount])] = [
-            ("signedIn", String(localized: "Signed In"), shown.filter(\.signedIn)),
-            ("accounts", String(localized: "Sign In with an Account"), shown.filter { !$0.signedIn && $0.method != .apiKey }),
-            ("keys", String(localized: "API Keys"), shown.filter { !$0.signedIn && $0.method == .apiKey }),
-        ].filter { !$0.items.isEmpty }
+        let customGrouped = shown.filter { $0.signedIn && $0.provider.kind == .openAICompatible && $0.group != nil }
+        let customGroups = Dictionary(grouping: customGrouped, by: { $0.group! })
+        let customIDs = Set(customGrouped.map { $0.provider.rawValue })
+        var groups: [(id: String, title: String, items: [AgentAccount])] = customGroups.keys.sorted().compactMap { name in
+            guard let items = customGroups[name] else { return nil }
+            return ("custom.\(name)", name, items)
+        }
+        let standard = shown.filter { !customIDs.contains($0.provider.rawValue) }
+        groups += [
+            ("signedIn", String(localized: "Signed In"), standard.filter(\.signedIn)),
+            ("accounts", String(localized: "Sign In with an Account"), standard.filter { !$0.signedIn && $0.method != .apiKey }),
+            ("keys", String(localized: "API Keys"), standard.filter { !$0.signedIn && $0.method == .apiKey }),
+        ]
+        groups = groups.filter { !$0.items.isEmpty }
         guard !groups.isEmpty else {
             apply([FormSection("status", rows: [.value("empty", title: String(localized: "No Results"), style: .plain, textColor: .secondaryLabel, centered: true)])])
             return
@@ -74,10 +89,11 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
         apply(groups.enumerated().map { index, group in
             FormSection(group.id, header: group.title, footer: index == groups.count - 1 ? footer : nil, rows: group.items.map { account in
                 .value(
-                    account.provider.rawValue, title: account.provider.displayName,
+                    account.provider.rawValue, title: account.displayName ?? account.provider.displayName,
                     detail: account.signedIn ? Self.signedInLine(account) : nil,
                     style: account.signedIn ? .stacked : .plain,
-                    image: account.provider.icon.map { .rendered($0, id: account.provider.rawValue) }, imageMaxSize: 29, reserveImageSize: true,
+                    image: account.provider.icon.map { .rendered($0, id: account.provider.rawValue) },
+                    tint: Self.providerColor(account.color), imageMaxSize: 29, reserveImageSize: true,
                     detailColor: .secondaryLabel, textLines: 1, detailLines: 1,
                     accessory: account.signedIn ? .none : .disclosureIndicator,
                     accessoryView: account.signedIn ? { [weak self] in
@@ -97,10 +113,24 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
     }
 
     private static func signedInLine(_ account: AgentAccount) -> String {
-        let name = account.account ?? String(localized: "Signed In")
-        guard let expiresAt = account.expiresAt else { return name }
+        var parts = [account.account ?? String(localized: "Signed In")]
+        if let group = account.group, !group.isEmpty { parts.append(group) }
+        if let format = account.apiFormat { parts.append(format == "responses" ? String(localized: "Responses API") : String(localized: "Chat Completions")) }
+        let label = parts.joined(separator: " · ")
+        guard let expiresAt = account.expiresAt else { return label }
         let date = expiresAt.formatted(date: .abbreviated, time: .shortened)
-        return expiresAt < Date() ? String(localized: "\(name), expired \(date)") : String(localized: "\(name), until \(date)")
+        return expiresAt < Date() ? String(localized: "\(label), expired \(date)") : String(localized: "\(label), until \(date)")
+    }
+
+    private static func providerColor(_ value: String?) -> UIColor? {
+        switch value {
+        case "blue": .systemBlue
+        case "orange": .systemOrange
+        case "green": .systemGreen
+        case "purple": .systemPurple
+        case "gray": .systemGray
+        default: nil
+        }
     }
 
     private func accountActions(_ account: AgentAccount) -> [UIMenuElement] {
@@ -131,6 +161,9 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
                 do {
                     try await ApelinService.app.agentSignOut(provider: provider)
                     EnabledModels.remove(for: provider)
+                    if provider.kind == .openAICompatible {
+                        UserDefaults.standard.removeObject(forKey: "modelProvider.displayName.\(provider.rawValue)")
+                    }
                     self?.reloadAccounts()
                 } catch { self?.presentNotice(title: "Unable to Sign Out", message: error.readableMessage) }
             }

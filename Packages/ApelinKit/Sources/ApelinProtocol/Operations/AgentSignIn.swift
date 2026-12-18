@@ -22,6 +22,7 @@ public enum AgentSignInField: String, Codable, Sendable, CaseIterable {
     case apiKey
     case baseURL = "baseUrl"
     case defaultModel, callbackURL
+    case displayName, apiFormat, userAgent, headers, group, color
 }
 
 public struct AgentAccount: Codable, Sendable, Equatable {
@@ -30,6 +31,10 @@ public struct AgentAccount: Codable, Sendable, Equatable {
     public var alternativeMethods: [AgentSignInMethod]?
     public var signedIn: Bool
     public var account: String?
+    public var displayName: String?
+    public var group: String?
+    public var color: String?
+    public var apiFormat: String?
     public var expiresAt: Date?
     public var models: [String]?
     public var usesAPIKey: Bool?
@@ -41,12 +46,14 @@ public struct AgentAccount: Codable, Sendable, Equatable {
 
     public init(
         provider: AgentProvider, method: AgentSignInMethod, alternativeMethods: [AgentSignInMethod]? = nil,
-        signedIn: Bool, account: String? = nil, expiresAt: Date? = nil, models: [String]? = nil,
+        signedIn: Bool, account: String? = nil, displayName: String? = nil, group: String? = nil, color: String? = nil,
+        apiFormat: String? = nil, expiresAt: Date? = nil, models: [String]? = nil,
         usesAPIKey: Bool? = nil, reasoningEfforts: [String: [AgentReasoningEffort]]? = nil,
         serviceTiers: [String: [AgentServiceTier]]? = nil,
     ) {
         self.provider = provider; self.method = method; self.alternativeMethods = alternativeMethods
-        self.signedIn = signedIn; self.account = account; self.expiresAt = expiresAt; self.models = models
+        self.signedIn = signedIn; self.account = account; self.displayName = displayName; self.group = group
+        self.color = color; self.apiFormat = apiFormat; self.expiresAt = expiresAt; self.models = models
         self.usesAPIKey = usesAPIKey; self.reasoningEfforts = reasoningEfforts; self.serviceTiers = serviceTiers
     }
 }

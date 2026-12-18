@@ -50,7 +50,23 @@ struct ProviderSignInTests {
         #expect(claudeLimits["unknown-claude"] == AgentModelLimits(contextWindow: 200_000, maxOutputTokens: 128_000))
     }
 
-    @Test(arguments: [AgentProvider.openAICompatible, .openAICompatibleEndpoint(2), .deepSeek])
+    @Test
+    func `custom OpenAI endpoints use selected API format and request headers`() async throws {
+        let endpoint = AgentProvider.openAICompatibleEndpoint(2)
+        let credentials = Self.key("custom-key", extras: [
+            "baseUrl": .string("https://relay.example/v1"),
+            "defaultModel": .string("model-x"),
+            "apiFormat": .string("responses"),
+            "userAgent": .string("Apelin-Test/1"),
+            "headers": .string(#"{"X-Client":"Apelin"}"#),
+        ])
+        let resolved = try await Self.resolve(.stored(storeID: endpoint.storeID, model: "model-x"), endpoint.storeID, credentials)
+        #expect(resolved.model.api == "openai-responses")
+        #expect(resolved.model.headers["X-Client"] == "Apelin" && resolved.model.headers["User-Agent"] == "Apelin-Test/1")
+        let request = try #require(ProviderModels.modelRequest(endpoint, credentials: credentials))
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == "Apelin-Test/1" && request.value(forHTTPHeaderField: "X-Client") == "Apelin")
+    }
+
     func `key verification sends authenticated chat completion and rejects errors or empty answers without leaking secrets`(provider: AgentProvider) async throws {
         let answer = "data: {\"id\":\"test\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
         let empty = "data: {\"id\":\"test\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"

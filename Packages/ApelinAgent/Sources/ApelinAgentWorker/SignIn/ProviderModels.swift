@@ -140,6 +140,13 @@ enum ProviderModels {
         } else {
             request.setValue("Bearer \(credentials.access)", forHTTPHeaderField: "Authorization")
         }
+        if CredentialProviderID.isOpenAICompatible(provider.storeID) {
+            if let raw = DeepSeekProvider.extra("headers", in: credentials), let data = raw.data(using: .utf8),
+               let headers = try? JSONDecoder().decode([String: String].self, from: data) {
+                for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+            }
+            if let userAgent = DeepSeekProvider.extra("userAgent", in: credentials) { request.setValue(userAgent, forHTTPHeaderField: "User-Agent") }
+        }
         return request
     }
 }

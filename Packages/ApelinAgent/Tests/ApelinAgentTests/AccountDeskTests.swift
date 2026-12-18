@@ -103,7 +103,13 @@ struct AccountDeskTests {
     static let silent: OAuthLoopbackFactory = { SilentListener(host: $0, port: $1, path: $2) }
     static let issued = OAuthCredentials(access: "tok-access-SECRET", refresh: "tok-refresh-SECRET", expires: 4_102_444_800_000)
     static let neverCalled: SignInLogin = { _, _, _ in Issue.record("an API-key sign-in ran a kwwk flow"); throw CancellationError() }
-    static let openAICompatibleFields: ApelinCore.JSONValue = .array([fieldJSON("apiKey", secure: true), fieldJSON("baseUrl", placeholder: "https://…"), fieldJSON("defaultModel")])
+    static let openAICompatibleFields: ApelinCore.JSONValue = .array([
+        fieldJSON("displayName", placeholder: "例如：星驰"), fieldJSON("color", defaultValue: "blue"),
+        fieldJSON("group", required: false, placeholder: "例如：中转站"), fieldJSON("apiFormat", defaultValue: "chat-completions"),
+        fieldJSON("apiKey", secure: true), fieldJSON("baseUrl", placeholder: "https://…"), fieldJSON("defaultModel"),
+        fieldJSON("userAgent", required: false, placeholder: "Apelin/0.4.17"),
+        fieldJSON("headers", required: false, placeholder: "{\"X-Client\":\"Apelin\"}"),
+    ])
 
     static func creds(_ access: String, extras: [String: KWWKAI.JSONValue] = [:]) -> OAuthCredentials {
         OAuthCredentials(access: access, refresh: "", expires: .max, extras: extras)
@@ -233,12 +239,19 @@ struct AccountDeskTests {
             catch let error as ApelinError { #expect(error.code == .badRequest && !error.message.contains("SECRET")) }
         }
         #expect(rec.state == nil)
-        try await Self.finish(desk, "t3", [.apiKey: " sk-SECRET\n", .baseURL: "https://llm.example.invalid/v1", .defaultModel: "test-model"], rec: rec)
+        try await Self.finish(desk, "t3", [
+            .displayName: "星驰", .color: "blue", .group: "中转站", .apiFormat: "chat-completions",
+            .apiKey: " sk-SECRET\n", .baseURL: "https://llm.example.invalid/v1", .defaultModel: "test-model",
+            .userAgent: "Apelin-Test/1", .headers: #"{"X-Client":"Apelin"}"#,
+        ], rec: rec)
         let stored = try #require(await store.credentials(for: "openai-compatible"))
         #expect(rec.state == .succeeded && stored.access == "sk-SECRET" && stored.refresh.isEmpty && stored.expires == .max && !rec.transcript.contains("SECRET"))
         #expect(stored.extras["baseUrl"] == .string("https://llm.example.invalid/v1") && stored.extras["defaultModel"] == .string("test-model"))
+        #expect(stored.extras["displayName"] == .string("星驰") && stored.extras["group"] == .string("中转站") && stored.extras["headers"] == .string(#"{"X-Client":"Apelin"}"#))
         let account = await desk.list().accounts.first { $0.provider == .openAICompatible }
-        #expect(account?.signedIn == true && account?.account == "llm.example.invalid" && account?.models == ["test-model"])
+        #expect(account?.signedIn == true && account?.account == "llm.example.invalid" && account?.models == ["test-model"] && account?.displayName == "星驰" && account?.group == "中转站")
+        let edit = try await desk.apiConfiguration(for: .openAICompatible).values
+        #expect(edit["displayName"] == "星驰" && edit["headers"] == #"{"X-Client":"Apelin"}"# && edit["apiFormat"] == "chat-completions")
         await #expect(throws: ApelinError.self) { try await Self.respond(desk, "t3", [.apiKey: "again"]) }
         try await desk.signOut(.openAICompatible)
         let afterCreds = await store.credentials(for: "openai-compatible"), afterAccounts = await desk.list().accounts
@@ -477,7 +490,13 @@ struct AccountDeskTests {
         }
         #expect(SignInKeyForms.all.map(\.provider) == [.anthropic, .openAI, .google, .deepSeek, .openCodeGo, .openCodeZen, .openRouter, .openAICompatible])
         for form in SignInKeyForms.all {
-            #expect(form.fields.first == KeyField(field: .apiKey, required: true, placeholder: form.fields.first?.placeholder) && form.fields.filter(\.secure).count == 1 && !form.fields.contains { $0.field == .callbackURL })
+            #expect(form.fields.filter(\.secure).count == 1 && !form.fields.contains { $0.field == .callbackURL })
+            if form.provider == .openAICompatible {
+                #expect(form.fields.contains { $0.field == .displayName && $0.required } && form.fields.contains { $0.field == .apiFormat })
+                #expect(form.fields.contains { $0.field == .headers && !$0.required } && form.fields.contains { $0.field == .userAgent && !$0.required })
+            } else {
+                #expect(form.fields.first?.field == .apiKey && form.fields.first?.required == true)
+            }
         }
         for p in AgentProvider.allCases where p.signInMethods.contains(.apiKey) {
             #expect(!p.keyFields.isEmpty, "\(p)")

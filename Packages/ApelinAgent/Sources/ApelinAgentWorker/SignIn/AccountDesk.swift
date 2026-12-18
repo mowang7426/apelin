@@ -49,6 +49,10 @@ actor AccountDesk {
                 // An undecodable item stays marked signed in so Sign Out can remove it.
                 if account.signedIn, let credentials = try? await store.credentials(for: provider.storeID) {
                     account.account = Self.accountLabel(provider, credentials)
+                    account.displayName = Self.extra("displayName", in: credentials)
+                    account.group = Self.extra("group", in: credentials)
+                    account.color = Self.extra("color", in: credentials)
+                    account.apiFormat = Self.extra("apiFormat", in: credentials)
                     account.expiresAt = Self.lapses(credentials)
                     account.models = ProviderModels.list(provider, credentials: credentials)
                     account.reasoningEfforts = ProviderModels.reasoningEfforts(provider, credentials: credentials)
@@ -109,6 +113,11 @@ actor AccountDesk {
                 values[field.field.rawValue] = value
             }
         }
+        if CredentialProviderID.isOpenAICompatible(storeID) {
+            for field in ["apiFormat", "userAgent", "headers"] {
+                if case let .string(value)? = credentials.extras[field], !value.isEmpty { values[field] = value }
+            }
+        }
         return AgentAPIConfigurationResponse(values: values)
     }
 
@@ -132,7 +141,12 @@ actor AccountDesk {
         catch { throw ApelinError(.internal, "Unable to remove the saved sign-in: \(error.localizedDescription). Try again.") }
     }
 
-    static func accountLabel(_ provider: AgentProvider, _ credentials: OAuthCredentials) -> String? {
+    private static func extra(_ key: String, in credentials: OAuthCredentials) -> String? {
+        guard case let .string(value)? = credentials.extras[key], !value.isEmpty else { return nil }
+        return value
+    }
+
+    private static func accountLabel(_ provider: AgentProvider, _ credentials: OAuthCredentials) -> String? {
         if case let .string(base)? = credentials.extras[AgentSignInField.baseURL.rawValue], let host = URLComponents(string: base)?.host {
             return host
         }
@@ -272,6 +286,18 @@ actor AccountDesk {
                 else { throw ApelinError(.badRequest, "Enter a valid HTTP or HTTPS address.") }
             case .defaultModel:
                 guard value.count <= 256, !value.unicodeScalars.contains(where: Self.isSpaceOrControl) else { throw ApelinError(.badRequest, "Enter a valid model ID without spaces or line breaks.") }
+            case .displayName:
+                guard value.count <= 64, !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { throw ApelinError(.badRequest, "Enter a provider name without control characters.") }
+            case .apiFormat:
+                guard ["chat-completions", "responses"].contains(value) else { throw ApelinError(.badRequest, "Choose Chat Completions or Responses API.") }
+            case .userAgent:
+                guard value.count <= 256, !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { throw ApelinError(.badRequest, "Enter a valid User-Agent.") }
+            case .headers:
+                guard value.utf8.count <= 16_384, Self.validHeaders(value) else { throw ApelinError(.badRequest, "Enter request headers as a JSON object of string values.") }
+            case .group:
+                guard value.count <= 64, !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { throw ApelinError(.badRequest, "Enter a valid provider group.") }
+            case .color:
+                guard ["blue", "orange", "green", "purple", "gray"].contains(value) else { throw ApelinError(.badRequest, "Choose one of the available provider colors.") }
             case .callbackURL:
                 throw ApelinError(.badRequest, "\(provider.rawValue) does not ask for \(field.field.rawValue)")
             }
@@ -286,17 +312,28 @@ actor AccountDesk {
         case .baseURL: "Enter the endpoint address."
         case .defaultModel: "Enter a model ID."
         case .callbackURL: "Paste the address the browser opened."
+        case .displayName: "Enter a provider name."
+        case .apiFormat: "Choose an API format."
+        case .userAgent: "Enter a User-Agent."
+        case .headers: "Enter request headers as a JSON object."
+        case .group: "Enter a provider group."
+        case .color: "Choose a provider color."
         }
     }
 
-    private static func isSpaceOrControl(_ scalar: Unicode.Scalar) -> Bool {
-        CharacterSet.whitespacesAndNewlines.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
+    private static func validHeaders(_ raw: String) -> Bool {
+        guard let data = raw.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data),
+              let values = object as? [String: String], values.count <= 64 else { return false }
+        return values.allSatisfy { key, value in
+            !key.isEmpty && key.count <= 128 && key.rangeOfCharacter(from: CharacterSet(charactersIn: ":\r\n")) == nil
+                && value.count <= 2048 && !value.contains("\r") && !value.contains("\n")
+        }
     }
 
     static func apiKeyCredentials(_ values: [AgentSignInField: String]) -> OAuthCredentials {
         var credentials = OAuthCredentials(access: values[.apiKey] ?? "", refresh: "", expires: .max)
-        for field in [AgentSignInField.baseURL, .defaultModel] {
-            if let value = values[field] {
+        for field in AgentSignInField.allCases where field != .apiKey && field != .callbackURL {
+            if let value = values[field], !value.isEmpty {
                 credentials.extras[field.rawValue] = .string(value)
             }
         }

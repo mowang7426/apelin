@@ -38,10 +38,15 @@ final class SettingsViewController: FormTableController {
                 link("memories", String(localized: "Memories"), detail: memorySummary) { MemoriesController() },
                 link("skills", String(localized: "Skills")) { SkillsController() },
             ]),
-            FormSection("chat", header: String(localized: "Chat"), rows: [
-                link("chatWallpaper", String(localized: "Chat Wallpaper")) { ChatWallpaperController() },
-                link("contextBudget", String(localized: "Chat Context Threshold"), detail: ChatContextBudgetStore.thresholdTokens.map { "\($0 / 10_000) 万 Token" } ?? String(localized: "Default 75%", defaultValue: "默认 75%")) { ChatContextBudgetController() },
-            ]),
+            FormSection(
+                "chat", header: String(localized: "Chat"),
+                footer: String(localized: "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."),
+                rows: [
+                    link("chatWallpaper", String(localized: "Chat Wallpaper")) { ChatWallpaperController() },
+                    link("contextBudget", String(localized: "Chat Context Threshold"), detail: ChatContextBudgetStore.thresholdTokens.map { "\($0 / 10_000) 万 Token" } ?? String(localized: "Default 75%", defaultValue: "默认 75%")) { ChatContextBudgetController() },
+                    .toggle("chatVoiceReading", title: String(localized: "Automatically Read Replies"), isOn: ChatVoiceReadingStore.isEnabled) { ChatVoiceReadingStore.setEnabled($0) },
+                ],
+            ),
             FormSection("environment", header: String(localized: "Environment"), rows: [
                 link("toolchain", String(localized: "Toolchains")) { ToolchainController() },
                 link("sdks", String(localized: "SDKs")) { SDKListController() },

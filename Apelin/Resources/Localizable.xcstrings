@@ -93709,13 +93709,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "A preview of your chat"
+            "value": "聊天预览"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "A preview of your chat"
+            "value": "聊天預覽"
           }
         }
       }
@@ -93785,13 +93785,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Account Balance"
+            "value": "账户余额"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Account Balance"
+            "value": "賬戶餘額"
           }
         }
       }
@@ -93861,13 +93861,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Account balance"
+            "value": "账户余额"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Account balance"
+            "value": "賬戶餘額"
           }
         }
       }
@@ -93937,13 +93937,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "An optional absolute threshold shared by all chats. Enter whole 10,000-token units (1–1,000), equivalent to 10,000–10,000,000 tokens. When off, Apelin keeps the existing 75% automatic-compaction rule; it does not disable compaction."
+            "value": "为所有聊天共用的可选绝对阈值。请输入以 10,000 Token 为单位的整数（1–1,000），即 10,000–10,000,000 Token。关闭时仍使用原有的 75% 自动压缩规则，并不会停用压缩。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "An optional absolute threshold shared by all chats. Enter whole 10,000-token units (1–1,000), equivalent to 10,000–10,000,000 tokens. When off, Apelin keeps the existing 75% automatic-compaction rule; it does not disable compaction."
+            "value": "爲所有聊天共用的可選絕對閾值。請輸入以 10,000 Token 爲單位的整數（1–1,000），即 10,000–10,000,000 Token。關閉時仍使用原有的 75% 自動壓縮規則，並不會停用壓縮。"
           }
         }
       }
@@ -94013,13 +94013,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Background Style"
+            "value": "背景样式"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Background Style"
+            "value": "背景樣式"
           }
         }
       }
@@ -94089,13 +94089,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balance"
+            "value": "余额"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balance"
+            "value": "餘額"
           }
         }
       }
@@ -94165,13 +94165,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balance information is temporarily unavailable."
+            "value": "暂时无法获取余额信息。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balance information is temporarily unavailable."
+            "value": "暫時無法獲取餘額信息。"
           }
         }
       }
@@ -94241,13 +94241,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat"
+            "value": "聊天"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat"
+            "value": "聊天"
           }
         }
       }
@@ -94317,13 +94317,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat Context Threshold"
+            "value": "聊天上下文阈值"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat Context Threshold"
+            "value": "聊天上下文閾值"
           }
         }
       }
@@ -94393,13 +94393,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat Wallpaper"
+            "value": "聊天壁纸"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat Wallpaper"
+            "value": "聊天壁紙"
           }
         }
       }
@@ -94469,13 +94469,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose Image…"
+            "value": "选择图片…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose Image…"
+            "value": "選擇圖片…"
           }
         }
       }
@@ -94545,13 +94545,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Context %@%@/%@ 万 Token"
+            "value": "上下文 %@%@/%@ 万 Token"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Context %@%@/%@ 万 Token"
+            "value": "上下文 %@%@/%@ 萬 Token"
           }
         }
       }
@@ -94621,13 +94621,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Context usage"
+            "value": "上下文用量"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Context usage"
+            "value": "上下文用量"
           }
         }
       }
@@ -94697,13 +94697,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Context: --"
+            "value": "上下文：--"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Context: --"
+            "value": "上下文：--"
           }
         }
       }
@@ -94773,13 +94773,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default 75%"
+            "value": "默认 75%"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default 75%"
+            "value": "默認 75%"
           }
         }
       }
@@ -94849,13 +94849,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable Threshold"
+            "value": "启用阈值"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable Threshold"
+            "value": "啓用閾值"
           }
         }
       }
@@ -94925,13 +94925,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a whole number from 1 to 1,000. Each unit represents 10,000 tokens (10,000 to 10,000,000 tokens)."
+            "value": "请输入 1–1,000 的整数。每单位为 10,000 Token（10,000–10,000,000 Token）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a whole number from 1 to 1,000. Each unit represents 10,000 tokens (10,000 to 10,000,000 tokens)."
+            "value": "請輸入 1–1,000 的整數。每單位爲 10,000 Token（10,000–10,000,000 Token）。"
           }
         }
       }
@@ -95001,13 +95001,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Input Background"
+            "value": "输入区背景"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Input Background"
+            "value": "輸入區背景"
           }
         }
       }
@@ -95077,13 +95077,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Input Background Follows Wallpaper"
+            "value": "输入区背景跟随壁纸"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Input Background Follows Wallpaper"
+            "value": "輸入區背景跟隨壁紙"
           }
         }
       }
@@ -95153,13 +95153,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid Context Threshold"
+            "value": "上下文阈值无效"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid Context Threshold"
+            "value": "上下文閾值無效"
           }
         }
       }
@@ -95229,13 +95229,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leather"
+            "value": "皮革"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leather"
+            "value": "皮革"
           }
         }
       }
@@ -95305,13 +95305,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Native"
+            "value": "原生"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Native"
+            "value": "原生"
           }
         }
       }
@@ -95381,13 +95381,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "No balance details were returned."
+            "value": "服务商未返回余额详情。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "No balance details were returned."
+            "value": "服務商未返回餘額詳情。"
           }
         }
       }
@@ -95457,13 +95457,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Official balance lookup is supported for saved DeepSeek and OpenRouter API keys only."
+            "value": "目前仅支持查询已保存的 DeepSeek 和 OpenRouter API Key 的官方余额。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Official balance lookup is supported for saved DeepSeek and OpenRouter API keys only."
+            "value": "目前僅支持查詢已保存的 DeepSeek 和 OpenRouter API Key 的官方餘額。"
           }
         }
       }
@@ -95533,13 +95533,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okay"
+            "value": "好"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okay"
+            "value": "好"
           }
         }
       }
@@ -95609,13 +95609,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacity"
+            "value": "不透明度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacity"
+            "value": "不透明度"
           }
         }
       }
@@ -95685,13 +95685,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Original image is kept in app storage (up to 40 MB); a separate thumbnail is used for display. Photos access permission is not required."
+            "value": "原图保存在 App 储存空间中（最大 40 MB），显示时使用单独的缩略图。无需申请照片访问权限。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Original image is kept in app storage (up to 40 MB); a separate thumbnail is used for display. Photos access permission is not required."
+            "value": "原圖保存在 App 儲存空間中（最大 40 MB），顯示時使用單獨的縮略圖。無需申請照片訪問權限。"
           }
         }
       }
@@ -95761,13 +95761,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore"
+            "value": "恢复"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore"
+            "value": "恢復"
           }
         }
       }
@@ -95837,13 +95837,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore Defaults"
+            "value": "恢复默认设置"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore Defaults"
+            "value": "恢復默認設置"
           }
         }
       }
@@ -95913,13 +95913,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore Defaults?"
+            "value": "恢复默认设置？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore Defaults?"
+            "value": "恢復默認設置？"
           }
         }
       }
@@ -95989,13 +95989,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select a model provider first."
+            "value": "请先选择模型服务商。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select a model provider first."
+            "value": "請先選擇模型服務商。"
           }
         }
       }
@@ -96065,13 +96065,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to this provider first."
+            "value": "请先登录此服务商。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to this provider first."
+            "value": "請先登錄此服務商。"
           }
         }
       }
@@ -96141,13 +96141,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "The balance request timed out."
+            "value": "余额查询超时。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "The balance request timed out."
+            "value": "餘額查詢超時。"
           }
         }
       }
@@ -96217,13 +96217,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "The image is larger than 40 MB."
+            "value": "图片大小超过 40 MB。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "The image is larger than 40 MB."
+            "value": "圖片大小超過 40 MB。"
           }
         }
       }
@@ -96293,13 +96293,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider denied access to balance information."
+            "value": "服务商拒绝了余额查询请求。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider denied access to balance information."
+            "value": "服務商拒絕了餘額查詢請求。"
           }
         }
       }
@@ -96369,13 +96369,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider is rate limiting balance requests. Try again later."
+            "value": "服务商限制了余额查询频率，请稍后重试。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider is rate limiting balance requests. Try again later."
+            "value": "服務商限制了餘額查詢頻率，請稍後重試。"
           }
         }
       }
@@ -96445,13 +96445,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "This file is not a supported image."
+            "value": "此文件不是支持的图片格式。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "This file is not a supported image."
+            "value": "此文件不是支持的圖片格式。"
           }
         }
       }
@@ -96521,13 +96521,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes only the chat wallpaper and its settings."
+            "value": "这只会移除聊天壁纸及其设置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes only the chat wallpaper and its settings."
+            "value": "這隻會移除聊天壁紙及其設置。"
           }
         }
       }
@@ -96597,13 +96597,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Threshold (10,000-token units)"
+            "value": "阈值（以 10,000 Token 为单位）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Threshold (10,000-token units)"
+            "value": "閾值（以 10,000 Token 爲單位）"
           }
         }
       }
@@ -96673,13 +96673,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Background"
+            "value": "顶部背景"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Background"
+            "value": "頂部背景"
           }
         }
       }
@@ -96749,13 +96749,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Background Follows Wallpaper"
+            "value": "顶部背景跟随壁纸"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Background Follows Wallpaper"
+            "value": "頂部背景跟隨壁紙"
           }
         }
       }
@@ -96825,13 +96825,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to Set Wallpaper"
+            "value": "无法设置壁纸"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to Set Wallpaper"
+            "value": "無法設置壁紙"
           }
         }
       }
@@ -96901,13 +96901,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to load the wallpaper."
+            "value": "无法载入壁纸。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to load the wallpaper."
+            "value": "無法載入壁紙。"
           }
         }
       }
@@ -96977,13 +96977,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to prepare wallpaper storage."
+            "value": "无法准备壁纸储存空间。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to prepare wallpaper storage."
+            "value": "無法準備壁紙儲存空間。"
           }
         }
       }
@@ -97053,13 +97053,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to save the wallpaper."
+            "value": "无法保存壁纸。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to save the wallpaper."
+            "value": "無法保存壁紙。"
           }
         }
       }
@@ -97129,13 +97129,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unknown"
+            "value": "未知"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unknown"
+            "value": "未知"
           }
         }
       }
@@ -97205,13 +97205,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallpaper Opacity"
+            "value": "壁纸不透明度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallpaper Opacity"
+            "value": "壁紙不透明度"
           }
         }
       }
@@ -97281,13 +97281,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "credits"
+            "value": "额度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "credits"
+            "value": "額度"
           }
         }
       }
@@ -97357,13 +97357,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "granted"
+            "value": "已授予"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "granted"
+            "value": "已授予"
           }
         }
       }
@@ -97433,13 +97433,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "topped up"
+            "value": "已充值"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "topped up"
+            "value": "已充值"
           }
         }
       }
@@ -97509,13 +97509,1989 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "used"
+            "value": "已使用"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "used"
+            "value": "已使用"
+          }
+        }
+      }
+    },
+    "Automatically Read Replies": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Read Replies"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动朗读回复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動朗讀回覆"
+          }
+        }
+      }
+    },
+    "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Edge 晓晓中文音色朗读助手回复。回复内容会发送至 Microsoft 进行语音合成，需要联网。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Edge 曉曉中文音色朗讀助手回覆。回覆內容會發送至 Microsoft 進行語音合成，需要聯網。"
+          }
+        }
+      }
+    },
+    "Identity": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标识"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標識"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接"
+          }
+        }
+      }
+    },
+    "Choose a name, color and optional group for this endpoint.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a name, color and optional group for this endpoint."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为此接口设置名称、颜色和可选分组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "爲此接口設置名稱、顏色和可選分組。"
+          }
+        }
+      }
+    },
+    "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this endpoint's API key is sent to its configured base URL. Custom headers are optional JSON."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key 只会发送到此接口配置的基础 URL。自定义请求头为可选 JSON。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key 只會發送到此接口配置的基礎 URL。自定義請求頭爲可選 JSON。"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顏色"
+          }
+        }
+      }
+    },
+    "Group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分組"
+          }
+        }
+      }
+    },
+    "API Format": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Format"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 格式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 格式"
+          }
+        }
+      }
+    },
+    "Request Headers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Headers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求头"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求頭"
+          }
+        }
+      }
+    },
+    "Chat Completions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Completions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天补全"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天補全"
+          }
+        }
+      }
+    },
+    "Responses API": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responses API"
+          }
+        }
+      }
+    },
+    "Enter a provider name without control characters.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name without control characters."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的服务商名称。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入有效的服務商名稱。"
+          }
+        }
+      }
+    },
+    "Choose Chat Completions or Responses API.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Chat Completions or Responses API."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 Chat Completions 或 Responses API。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇 Chat Completions 或 Responses API。"
+          }
+        }
+      }
+    },
+    "Enter a valid User-Agent.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid User-Agent."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的 User-Agent。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入有效的 User-Agent。"
+          }
+        }
+      }
+    },
+    "Enter request headers as a JSON object of string values.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object of string values."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入值均为字符串的 JSON 请求头对象。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入值均爲字符串的 JSON 請求頭對象。"
+          }
+        }
+      }
+    },
+    "Enter a valid provider group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid provider group."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的服务商分组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入有效的服務商分組。"
+          }
+        }
+      }
+    },
+    "Choose one of the available provider colors.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one of the available provider colors."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择一种可用的服务商颜色。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇一種可用的服務商顏色。"
+          }
+        }
+      }
+    },
+    "Enter a provider name.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入服务商名称。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入服務商名稱。"
+          }
+        }
+      }
+    },
+    "Choose an API format.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an API format."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 API 格式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇 API 格式。"
+          }
+        }
+      }
+    },
+    "Enter a User-Agent.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a User-Agent."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 User-Agent。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入 User-Agent。"
+          }
+        }
+      }
+    },
+    "Enter request headers as a JSON object.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter request headers as a JSON object."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 JSON 格式的请求头。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入 JSON 格式的請求頭。"
+          }
+        }
+      }
+    },
+    "Enter a provider group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a provider group."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入服务商分组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入服務商分組。"
+          }
+        }
+      }
+    },
+    "Choose a provider color.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a provider color."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择服务商颜色。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選擇服務商顏色。"
+          }
+        }
+      }
+    },
+    "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified official balance lookup is available for DeepSeek and OpenRouter only. Custom relay balance APIs vary and are not queried."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前仅支持查询 DeepSeek 和 OpenRouter 官方余额。不同中转服务的余额接口各异，因此不会擅自发起查询。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前僅支持查詢 DeepSeek 和 OpenRouter 官方餘額。不同中轉服務的餘額接口各異，因此不會擅自發起查詢。"
+          }
+        }
+      }
+    },
+    "Custom endpoint balance is unavailable": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint balance is unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂不支持自定义接口余额查询"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫不支持自定義接口餘額查詢"
           }
         }
       }

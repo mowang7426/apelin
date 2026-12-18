@@ -105,8 +105,23 @@ enum ProviderRegistration {
         guard let resolved = registered else { return nil }
         guard CredentialProviderID.isOpenAICompatible(storeID) else { return resolved }
         // Bind the key per resolution so concurrent verifications cannot clobber the shared transport's key.
+        var model = DeepSeekProvider.isOfficial(credentials) ? DeepSeekProvider.applyingCatalog(to: resolved.model) : resolved.model
+        if CredentialProviderID.isOpenAICompatible(storeID), model.api != "openai-responses" {
+            model.api = "openai-completions"
+        }
+        if CredentialProviderID.isOpenAICompatible(storeID), DeepSeekProvider.extra("apiFormat", in: credentials) == "responses" {
+            model.api = "openai-responses"
+        }
+        let extraHeaders = DeepSeekProvider.extra("headers", in: credentials).flatMap { raw -> [String: String]? in
+            guard let data = raw.data(using: .utf8) else { return nil }
+            return try? JSONDecoder().decode([String: String].self, from: data)
+        } ?? [:]
+        var headers = model.headers
+        headers.merge(extraHeaders) { _, custom in custom }
+        if let userAgent = DeepSeekProvider.extra("userAgent", in: credentials) { headers["User-Agent"] = userAgent }
+        model.headers = headers
         return ResolvedAuth(
-            model: DeepSeekProvider.isOfficial(credentials) ? DeepSeekProvider.applyingCatalog(to: resolved.model) : resolved.model,
+            model: model,
             modelLabel: resolved.modelLabel,
             authResolver: { _, _ in ResolvedProviderAuth(token: credentials.access, scheme: .bearer) },
             providerSlots: resolved.providerSlots,

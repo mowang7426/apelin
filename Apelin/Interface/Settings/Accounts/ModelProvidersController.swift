@@ -116,7 +116,7 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
         var parts = [account.account ?? String(localized: "Signed In")]
         if let group = account.group, !group.isEmpty { parts.append(group) }
         if let format = account.apiFormat { parts.append(format == "responses" ? String(localized: "Responses API") : String(localized: "Chat Completions")) }
-        let label = parts.joined(separator: " · ")
+        let label = parts.joined(separator: ", ")
         guard let expiresAt = account.expiresAt else { return label }
         let date = expiresAt.formatted(date: .abbreviated, time: .shortened)
         return expiresAt < Date() ? String(localized: "\(label), expired \(date)") : String(localized: "\(label), until \(date)")

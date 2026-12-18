@@ -436,7 +436,10 @@ struct AccountDeskTests {
 
         let rec = try await Self.start(desk, second, id: "endpoint-2")
         #expect(rec.events[0].payload?["fields"] == Self.openAICompatibleFields)
-        try await Self.finish(desk, "endpoint-2", [.apiKey: "sk-SECOND-SECRET", .baseURL: "https://two.example.invalid/v1", .defaultModel: "model-two"], rec: rec)
+        try await Self.finish(desk, "endpoint-2", [
+            .displayName: "第二个中转站", .color: "purple", .group: "中转站", .apiFormat: "chat-completions",
+            .apiKey: "sk-SECOND-SECRET", .baseURL: "https://two.example.invalid/v1", .defaultModel: "model-two",
+        ], rec: rec)
         let storedFirst = await store.credentials(for: "openai-compatible"), stored = try #require(await store.credentials(for: "openai-compatible.2"))
         #expect(rec.state == .succeeded && !rec.transcript.contains("SECRET") && storedFirst == first && stored.access == "sk-SECOND-SECRET" && stored.extras["baseUrl"] == .string("https://two.example.invalid/v1"))
 

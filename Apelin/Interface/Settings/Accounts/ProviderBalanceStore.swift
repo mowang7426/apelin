@@ -252,7 +252,7 @@ final class ProviderAccountCell: UITableViewCell {
         } else {
             chip.isHidden = true
         }
-        detailLabel.text = content.host.map { "\(content.platform) · \($0)" } ?? content.platform
+        detailLabel.text = content.host.map { "\(content.platform), \($0)" } ?? content.platform
         if let balance = content.balance, !balance.isEmpty {
             balanceLabel.isHidden = false
             balanceLabel.text = balance
@@ -270,7 +270,8 @@ final class ProviderAccountCell: UITableViewCell {
         }
         menuButton.menu = content.menu
         menuButton.isHidden = content.menu == nil
-        accessibilityLabel = [content.name, content.group, content.balance].compactMap { $0 }.joined(separator: ", ")
+        // The row is read through its labels and menu, so it is not one element itself.
+        accessibilityElements = [titleLabel, detailLabel, chipLabel, balanceLabel, menuButton].filter { !$0.isHidden }
     }
 
     static func color(_ value: String?) -> UIColor {

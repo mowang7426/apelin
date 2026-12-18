@@ -114,7 +114,7 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
         let footer = LinkedPackage.kwwkVersion.map { String(localized: "Credentials stay in this device’s keychain. Currently using kwwk \($0).") }
             ?? String(localized: "Credentials stay in this device’s keychain.")
         apply(groups.enumerated().map { index, group in
-            FormSection(group.id, header: "\(group.title) · \(group.items.count)", footer: index == groups.count - 1 ? footer : nil, rows: group.items.map(row(for:)))
+            FormSection(group.id, header: "\(group.items.count) — \(group.title)", footer: index == groups.count - 1 ? footer : nil, rows: group.items.map(row(for:)))
         })
     }
 
@@ -180,7 +180,7 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
             items.append(UIAction(title: String(localized: "View Balance"), image: UIImage(systemName: "banknote")) { [weak self] _ in
                 self?.viewBalance(account)
             })
-            items.append(UIAction(title: String(localized: "Relay"), image: UIImage(systemName: "person.2.badge.key")) { [weak self] _ in self?.signIn(account) })
+            items.append(UIAction(title: String(localized: "Relay"), image: UIImage(systemName: "key.fill")) { [weak self] _ in self?.signIn(account) })
         }
         items.append(UIMenu(options: .displayInline, children: [
             UIAction(title: String(localized: "Sign Out"), image: UIImage(systemName: "rectangle.portrait.and.arrow.right"), attributes: .destructive) { [weak self] _ in self?.confirmSignOut(account) },

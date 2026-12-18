@@ -393,7 +393,7 @@ final class ProviderLoginController: LoginPageController {
                 presentNotice(title: "Test Failed", message: result.message ?? "The endpoint did not answer.")
                 return
             }
-            let detail = [result.model, result.latencyMilliseconds.map { "\($0) ms" }].compactMap { $0 }.joined(separator: " · ")
+            let detail = [result.model, result.latencyMilliseconds.map { "\($0) ms" }].compactMap { $0 }.joined(separator: ", ")
             presentNotice(title: "Connection Works", message: detail.isEmpty ? "The endpoint answered." : detail)
             if savingOnSuccess { send(values, saveWithoutVerification: true) }
         }

@@ -562,6 +562,7 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     private static func decodeRelay(_ raw: String?) -> [AgentRelayAccount] {
+        // persisted-read: the submitted form's own JSON; an unreadable list just means no rows yet
         guard let raw, let data = raw.data(using: .utf8),
               let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data) else { return [] }
         return rows

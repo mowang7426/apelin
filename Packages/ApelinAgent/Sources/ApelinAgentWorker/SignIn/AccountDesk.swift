@@ -511,6 +511,7 @@ actor AccountDesk {
                 signedIn.extras[ProviderModels.signInMethodExtra] = .string(run.method.rawValue)
             }
             if run.provider.kind == .openAICompatible, let raw = Self.extra(AgentSignInField.relayAccounts.rawValue, in: signedIn) {
+                // persisted-read: what the form just submitted; an unreadable payload only adds no row
                 let submitted = (try? JSONDecoder().decode([AgentRelayAccount].self, from: Data(raw.utf8))) ?? []
                 let existing = (try? await store.credentials(for: run.provider.storeID))
                     .flatMap { $0.extras[AgentSignInField.relayAccounts.rawValue] }
@@ -519,6 +520,7 @@ actor AccountDesk {
                         if case let .string(text) = value { return Data(text.utf8) }
                         return nil
                     }
+                    // persisted-read: the stored list is merged key by key, so a bad entry keeps its saved key
                     .flatMap { try? JSONDecoder().decode([StoredRelayAccount].self, from: $0) } ?? []
                 guard let merged = Self.mergedRelayAccounts(submitted, existing: existing) else {
                     throw ApelinError(.badRequest, "Invalid relay account configuration. Saved accounts have not been changed.")

@@ -113,7 +113,7 @@ actor AccountDesk {
                 values[field.field.rawValue] = value
             }
         }
-        if CredentialProviderID.isOpenAICompatible(storeID) {
+        if CredentialProviderID.isOpenAICompatible(provider.storeID) {
             for field in ["apiFormat", "userAgent", "headers"] {
                 if case let .string(value)? = credentials.extras[field], !value.isEmpty { values[field] = value }
             }
@@ -319,6 +319,10 @@ actor AccountDesk {
         case .group: "Enter a provider group."
         case .color: "Choose a provider color."
         }
+    }
+
+    private static func isSpaceOrControl(_ scalar: Unicode.Scalar) -> Bool {
+        CharacterSet.whitespacesAndNewlines.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
     }
 
     private static func validHeaders(_ raw: String) -> Bool {

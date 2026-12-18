@@ -53,7 +53,7 @@ enum ProviderBalance {
     /// Never invents a host: every URL shares the base URL's scheme, host and port.
     static func candidates(base: String, key: String) -> [Candidate] {
         guard !key.isEmpty, key.utf8.count <= 4096, key.utf8.allSatisfy({ (33 ... 126).contains($0) }),
-              let parts = URLComponents(string: base), let host = parts.host?.lowercased(),
+              let parts = URLComponents(string: base), let host = parts.host?.lowercased(), !host.isEmpty,
               ["https", "http"].contains(parts.scheme?.lowercased() ?? ""),
               parts.user == nil, parts.password == nil else { return [] }
         let scheme = parts.scheme?.lowercased() ?? "https"

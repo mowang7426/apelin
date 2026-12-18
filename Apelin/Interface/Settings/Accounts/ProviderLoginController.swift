@@ -220,6 +220,9 @@ final class ProviderLoginController: LoginPageController {
             let form = ProviderKeyFormController(keys: keys, alternatives: methods.filter { $0 != method }, initialValues: savedValues)
             form.onSubmit = { [weak self] in self?.send($0) }
             form.onSwitchMethod = { [weak self] in self?.switchMethod(to: $0) }
+            if isEditingConfiguration, provider.kind == .openAICompatible {
+                form.onDelete = { [weak self] in self?.deleteCustomEndpoint() }
+            }
             addChild(form)
             view.addSubview(form.view)
             form.view.snp.makeConstraints {
@@ -337,6 +340,32 @@ final class ProviderLoginController: LoginPageController {
                     presentNotice(title: "Address Not Accepted", message: "This is not the address the other browser ended on after sign-in. Copy the full address from its address bar and paste it again.")
                 } else {
                     presentNotice(title: "Address Not Accepted", message: error.readableMessage)
+                }
+            }
+        }
+    }
+
+    private func deleteCustomEndpoint() {
+        presentConfirmation(
+            title: String(localized: "Delete Instance?"),
+            message: String(localized: "This removes the saved API key and endpoint configuration from this device."),
+            confirmTitle: String(localized: "Delete"), destructive: true,
+        ) { [weak self] in
+            guard let self else { return }
+            submitting = true
+            render()
+            Task { [weak self] in
+                guard let self else { return }
+                do {
+                    try await ApelinService.app.agentSignOut(provider: provider)
+                    EnabledModels.remove(for: provider)
+                    UserDefaults.standard.removeObject(forKey: "modelProvider.displayName.\(provider.rawValue)")
+                    onFinish?()
+                    dismiss(animated: true)
+                } catch {
+                    submitting = false
+                    render()
+                    presentNotice(title: String(localized: "Unable to Delete"), message: error.readableMessage)
                 }
             }
         }

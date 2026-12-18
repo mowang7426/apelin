@@ -72,7 +72,7 @@ extension AgentSignInField {
         case .apiFormat: String(localized: "API Format")
         case .userAgent: String(localized: "User-Agent")
         case .headers: String(localized: "Request Headers")
-        case .group: String(localized: "Group")
+        case .group: String(localized: "Account & API Group", defaultValue: "账号与 API 分组")
         case .color: String(localized: "Color")
         }
     }

@@ -503,11 +503,13 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     private func groupMenu() -> UIMenu {
-        var children: [UIMenuElement] = knownGroups.map { name in
-            UIAction(title: name, state: name == groupValue ? .on : .off) { [weak self] _ in self?.setGroup(name) }
+        let current = groupValue
+        let groups = knownGroups
+        var children: [UIMenuElement] = groups.map { name in
+            UIAction(title: name, state: name == current ? .on : .off) { [weak self] _ in self?.setGroup(name) }
         }
-        if !groupValue.isEmpty, !knownGroups.contains(groupValue) {
-            children.insert(UIAction(title: groupValue, state: .on) { [weak self] _ in self?.setGroup(groupValue) }, at: 0)
+        if !current.isEmpty, !groups.contains(current) {
+            children.insert(UIAction(title: current, state: .on) { [weak self] _ in self?.setGroup(current) }, at: 0)
         }
         children.append(UIAction(title: String(localized: "New"), image: UIImage(systemName: "plus")) { [weak self] _ in self?.askGroupName() })
         if !groupValue.isEmpty {

@@ -71,7 +71,7 @@ final class RelayConfigurationController: FormTableController {
         edit(nil)
     }
 
-    private func edit(_ index: Int) {
+    private func edit(_ index: Int?) {
         let account = index.flatMap { rows.indices.contains($0) ? rows[$0] : nil }
         let editor = RelayAccountEditorController(account: account)
         editor.onSave = { [weak self] saved in

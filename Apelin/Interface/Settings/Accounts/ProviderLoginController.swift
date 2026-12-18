@@ -381,7 +381,7 @@ final class ProviderLoginController: LoginPageController {
             let result: AgentConnectionTestResponse
             do {
                 result = try await TaskRunner.runProviderProgress(title: "Testing Connection", from: self) {
-                    try await ApelinService.app.agentConnectionTest(provider: provider, fields: values)
+                    try await ApelinService.app.agentConnectionTest(provider: self.provider, fields: values)
                 }
             } catch {
                 form?.isTesting = false

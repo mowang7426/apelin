@@ -31,6 +31,8 @@ final class ProviderKeyFormController: FormTableController {
     private var apiFormatControl: UISegmentedControl?
     private var colorControl: UIControl?
     private var relayRows: [AgentRelayAccount] = []
+    private var groupValue: String = ""
+    private var knownGroups: [String] = []
     private var colorIndex = 0
     private var apiFormatIndex = 0
     private var balanceEnabled = true
@@ -68,6 +70,7 @@ final class ProviderKeyFormController: FormTableController {
         self.initialValues = initialValues
         super.init()
         relayRows = Self.decodeRelay(initialValues[AgentSignInField.relayAccounts.rawValue])
+        groupValue = initialValues[AgentSignInField.group.rawValue] ?? ""
         balanceEnabled = initialValues[AgentSignInField.balanceEnabled.rawValue] != "0"
         balanceProtocol = initialValues[AgentSignInField.balanceProtocol.rawValue] ?? "auto"
         refreshMinutes = initialValues[AgentSignInField.refreshMinutes.rawValue].flatMap(Int.init) ?? 15

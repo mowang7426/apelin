@@ -124,7 +124,7 @@ actor AccountDesk {
             for field in ["apiFormat", "userAgent", "headers", "balanceEnabled", "balanceProtocol", "refreshMinutes", "warnThreshold"] {
                 if case let .string(value)? = credentials.extras[field], !value.isEmpty { values[field] = value }
             }
-            if let stored = relayAccounts(in: credentials) {
+            if let stored = Self.relayAccounts(in: credentials) {
                 values[AgentSignInField.relayAccounts.rawValue] = (try? JSONEncoder().encode(stored))
                     .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
             }
@@ -514,7 +514,11 @@ actor AccountDesk {
                 let submitted = (try? JSONDecoder().decode([AgentRelayAccount].self, from: Data(raw.utf8))) ?? []
                 let existing = (try? await store.credentials(for: run.provider.storeID))
                     .flatMap { $0.extras[AgentSignInField.relayAccounts.rawValue] }
-                    .flatMap { if case let .string(value)? = $0 { Data(value.utf8) } else { nil } }
+                    .flatMap { value -> Data? in
+                        // A non-string extra is not a stored relay list.
+                        if case let .string(text) = value { return Data(text.utf8) }
+                        return nil
+                    }
                     .flatMap { try? JSONDecoder().decode([StoredRelayAccount].self, from: $0) } ?? []
                 guard let merged = Self.mergedRelayAccounts(submitted, existing: existing) else {
                     throw ApelinError(.badRequest, "Invalid relay account configuration. Saved accounts have not been changed.")

@@ -136,9 +136,11 @@ enum ProviderBalance {
         let body = (object["data"] as? [String: Any]) ?? object
         switch source {
         case "deepseek":
-            return parse(data, provider: .deepSeek).flatMap { $0.status == .available ? $0 : nil }
+            let parsed = parse(data, provider: .deepSeek)
+            return parsed.status == .available ? parsed : nil
         case "openrouter":
-            return parse(data, provider: .openRouter).flatMap { $0.status == .available ? $0 : nil }
+            let parsed = parse(data, provider: .openRouter)
+            return parsed.status == .available ? parsed : nil
         case "new-api", "one-api":
             guard let quota = number(body["quota"] ?? body["remain_quota"] ?? body["total_available"]) else { return nil }
             let used = number(body["used_quota"] ?? body["used"]) ?? 0
@@ -163,13 +165,11 @@ enum ProviderBalance {
     /// Booleans, nulls and non-finite values are rejected instead of becoming zero.
     private static func number(_ value: Any?) -> Double? {
         if value is Bool { return nil }
-        switch value {
-        case let value as Double: value.isFinite ? value : nil
-        case let value as Int: Double(value)
-        case let value as NSNumber: value.doubleValue.isFinite ? value.doubleValue : nil
-        case let value as String: Double(value).flatMap { $0.isFinite ? $0 : nil }
-        default: nil
-        }
+        if let value = value as? Double { return value.isFinite ? value : nil }
+        if let value = value as? Int { return Double(value) }
+        if let value = value as? NSNumber { return value.doubleValue.isFinite ? value.doubleValue : nil }
+        if let value = value as? String { let parsed = Double(value); return (parsed?.isFinite ?? false) ? parsed : nil }
+        return nil
     }
 
     static func query(_ provider: AgentProvider, credentials: OAuthCredentials, fetch: Fetch = fetch) async -> AgentBalanceResponse {

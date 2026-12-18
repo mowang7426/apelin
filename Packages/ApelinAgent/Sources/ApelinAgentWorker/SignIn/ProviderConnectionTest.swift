@@ -49,8 +49,7 @@ enum ProviderConnectionTest {
                 }
                 let recognized = format == "responses" ? object["output"] != nil : object["choices"] != nil
                 return AgentConnectionTestResponse(
-                    succeeded: recognized, model: model,
-                    message: recognized ? nil : "The endpoint answered, but not with a completion. Check the API format.",
+                    succeeded: recognized, message: recognized ? nil : "The endpoint answered, but not with a completion. Check the API format.", model: model,
                 )
             case 401, 403: return AgentConnectionTestResponse(succeeded: false, message: "The endpoint rejected this API key.")
             case 404: return AgentConnectionTestResponse(succeeded: false, message: "No completion API answered at this base URL.")

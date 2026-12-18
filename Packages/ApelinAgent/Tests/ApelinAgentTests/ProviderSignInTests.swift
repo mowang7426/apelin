@@ -61,8 +61,9 @@ struct ProviderSignInTests {
             "headers": .string(#"{"X-Client":"Apelin"}"#),
         ])
         let resolved = try await Self.resolve(.stored(storeID: endpoint.storeID, model: "model-x"), endpoint.storeID, credentials)
+        let headers = resolved.model.headers ?? [:]
         #expect(resolved.model.api == "openai-responses")
-        #expect(resolved.model.headers["X-Client"] == "Apelin" && resolved.model.headers["User-Agent"] == "Apelin-Test/1")
+        #expect(headers["X-Client"] == "Apelin" && headers["User-Agent"] == "Apelin-Test/1")
         let request = try #require(ProviderModels.modelRequest(endpoint, credentials: credentials))
         #expect(request.value(forHTTPHeaderField: "User-Agent") == "Apelin-Test/1" && request.value(forHTTPHeaderField: "X-Client") == "Apelin")
     }

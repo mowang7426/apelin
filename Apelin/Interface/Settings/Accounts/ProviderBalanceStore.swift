@@ -234,6 +234,7 @@ final class ProviderAccountCell: UITableViewCell {
         var host: String?
         var balance: String?
         var balanceTint: UIColor?
+        var placeholderBalance = false
         var menu: UIMenu?
     }
 
@@ -259,6 +260,13 @@ final class ProviderAccountCell: UITableViewCell {
             balanceLabel.backgroundColor = (content.balanceTint ?? .secondaryLabel).withAlphaComponent(0.15)
         } else {
             balanceLabel.isHidden = true
+        }
+        if balanceLabel.isHidden, content.placeholderBalance {
+            // Not queried yet: keep the pill's footprint so the row does not jump when a value lands.
+            balanceLabel.isHidden = false
+            balanceLabel.text = "…"
+            balanceLabel.textColor = .secondaryLabel
+            balanceLabel.backgroundColor = UIColor.secondaryLabel.withAlphaComponent(0.15)
         }
         menuButton.menu = content.menu
         menuButton.isHidden = content.menu == nil

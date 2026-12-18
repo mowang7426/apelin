@@ -114,7 +114,7 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
         let footer = LinkedPackage.kwwkVersion.map { String(localized: "Credentials stay in this device’s keychain. Currently using kwwk \($0).") }
             ?? String(localized: "Credentials stay in this device’s keychain.")
         apply(groups.enumerated().map { index, group in
-            FormSection(group.id, header: group.title, footer: index == groups.count - 1 ? footer : nil, rows: group.items.map(row(for:)))
+            FormSection(group.id, header: "\(group.title) · \(group.items.count)", footer: index == groups.count - 1 ? footer : nil, rows: group.items.map(row(for:)))
         })
     }
 
@@ -155,6 +155,7 @@ final class ModelProvidersController: FormTableController, UISearchResultsUpdati
                 remaining: snapshot?.remaining,
                 threshold: account.warnThreshold,
             ),
+            placeholderBalance: balance == nil && account.balanceEnabled != false,
             menu: accountActions(account),
         )
     }

@@ -85,19 +85,17 @@ final class ProviderKeyFormController: FormTableController {
         tableView.keyboardDismissMode = .interactive
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 52
-        if isCustomEndpoint {
-            submitItem.title = String(localized: "Test Connection")
-            submitItem.accessibilityLabel = String(localized: "Test Connection")
-        }
+
         // Cells are built once so a refresh never discards what the user typed.
         buildRows()
         apply(sections(), animatingDifferences: false)
         updateSubmit()
+        if isCustomEndpoint { loadGroups() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if !isSubmitting, let first = visibleKeys.first(where: { $0.field != .color && $0.field != .apiFormat }) {
+        if !isSubmitting, let first = visibleKeys.first(where: { fields[$0.field] != nil }) {
             fields[first.field]?.becomeFirstResponder()
         }
     }
@@ -114,6 +112,17 @@ final class ProviderKeyFormController: FormTableController {
                 control.addAction(UIAction { [weak self] _ in self?.updateSubmit() }, for: .valueChanged)
                 apiFormatControl = control
                 connectionRows.append(.view("format", cell: ProviderFormatCell(title: key.field.title, control: control)))
+                continue
+            }
+            if key.field == .group {
+                identityRows.append(.value(
+                    "field.group", title: key.field.title,
+                    detail: groupValue.isEmpty ? String(localized: "None") : groupValue,
+                    detailColor: groupValue.isEmpty ? .secondaryLabel : nil,
+                    accessory: .disclosureIndicator,
+                    menu: { [weak self] in self?.groupMenu() },
+                    onSelect: { [weak self] in self?.chooseGroup() },
+                ))
                 continue
             }
             if key.field == .color {
@@ -187,15 +196,23 @@ final class ProviderKeyFormController: FormTableController {
         }
         if isCustomEndpoint {
             sections.append(balanceSection())
+            // Centered button-style rows, matching the reference editor.
             var actions: [FormRow] = [
-                .action(
-                    "test",
-                    title: isTesting ? String(localized: "Checking…") : String(localized: "Test Connection"),
+                .value(
+                    "test", title: isTesting ? String(localized: "Checking…") : String(localized: "Test Connection"),
+                    style: .plain,
+                    textColor: isSubmitting || isTesting || (fields[.baseURL]?.text ?? "").isEmpty ? .tertiaryLabel : .tintColor,
+                    centered: true,
                     enabled: !isSubmitting && !isTesting && !(fields[.baseURL]?.text ?? "").isEmpty,
-                ) { [weak self] in self?.testConnection(savingOnSuccess: false) },
+                    onSelect: { [weak self] in self?.testConnection(savingOnSuccess: false) },
+                ),
             ]
             if onDelete != nil {
-                actions.append(.action("delete", title: String(localized: "Delete Instance"), destructive: true) { [weak self] in self?.onDelete?() })
+                actions.append(.value(
+                    "delete", title: String(localized: "Delete Instance"), style: .plain,
+                    textColor: .systemRed, centered: true,
+                    onSelect: { [weak self] in self?.onDelete?() },
+                ))
             }
             sections.append(FormSection("actions", rows: actions))
         }
@@ -225,15 +242,15 @@ final class ProviderKeyFormController: FormTableController {
                     onSelect: { [weak self] in self?.chooseProtocol() },
                 ),
                 .value(
-                    "balanceThreshold", title: String(localized: "Warning Threshold"), detail: warnThreshold,
-                    accessory: .disclosureIndicator,
-                    onSelect: { [weak self] in self?.editThreshold() },
-                ),
-                .value(
                     "balanceRefresh", title: String(localized: "Refresh"),
                     detail: Self.refreshTitle(refreshMinutes), accessory: .disclosureIndicator,
                     menu: { [weak self] in self?.refreshMenu() },
                     onSelect: { [weak self] in self?.chooseRefresh() },
+                ),
+                .value(
+                    "balanceThreshold", title: String(localized: "Warning Threshold"), detail: warnThreshold,
+                    accessory: .disclosureIndicator,
+                    onSelect: { [weak self] in self?.editThreshold() },
                 ),
             ],
         )
@@ -273,6 +290,9 @@ final class ProviderKeyFormController: FormTableController {
         if keys.contains(where: { $0.field == .color }) {
             result[.color] = colorValues[colorIndex]
         }
+        if keys.contains(where: { $0.field == .group }) {
+            result[.group] = groupValue
+        }
         if isCustomEndpoint {
             result[.balanceEnabled] = balanceEnabled ? "1" : "0"
             result[.balanceProtocol] = balanceProtocol
@@ -304,7 +324,8 @@ final class ProviderKeyFormController: FormTableController {
 
     private func advance(from field: AgentSignInField) {
         guard let index = visibleKeys.firstIndex(where: { $0.field == field }),
-              let next = visibleKeys.dropFirst(index + 1).first(where: { [.color, .apiFormat].contains($0.field) == false }),
+              // Skip rows without a text field (colour, format, group) so Return never submits early.
+              let next = visibleKeys.dropFirst(index + 1).first(where: { fields[$0.field] != nil }),
               let nextField = fields[next.field] else { submit(); return }
         nextField.becomeFirstResponder()
     }
@@ -460,7 +481,79 @@ final class ProviderKeyFormController: FormTableController {
     private func refreshIdentityRows() {
         updateSubmit()
         guard isViewLoaded else { return }
-        apply(sections(), changedIDs: ["relay.open"], animatingDifferences: false)
+        apply(sections(), changedIDs: ["relay.open", "field.group"], animatingDifferences: false)
+    }
+
+    // MARK: - Group
+
+    /// Groups already used by other endpoints, so a tag can be reused instead of retyped.
+    private func loadGroups() {
+        Task { [weak self] in
+            guard let list = try? await ApelinService.app.agentAccountList() else { return }
+            guard let self else { return }
+            let groups = Set(list.accounts.compactMap(\.group).filter { !$0.isEmpty })
+            let merged = Array(groups).sorted()
+            guard merged != knownGroups else { return }
+            knownGroups = merged
+            if isViewLoaded { refreshIdentityRows() }
+        }
+    }
+
+    private func groupMenu() -> UIMenu {
+        var children: [UIMenuElement] = knownGroups.map { name in
+            UIAction(title: name, state: name == groupValue ? .on : .off) { [weak self] _ in self?.setGroup(name) }
+        }
+        if !groupValue.isEmpty, !knownGroups.contains(groupValue) {
+            children.insert(UIAction(title: groupValue, state: .on) { [weak self] _ in self?.setGroup(groupValue) }, at: 0)
+        }
+        children.append(UIAction(title: String(localized: "New"), image: UIImage(systemName: "plus")) { [weak self] _ in self?.askGroupName() })
+        if !groupValue.isEmpty {
+            children.append(UIAction(title: String(localized: "None"), attributes: .destructive) { [weak self] _ in self?.setGroup("") })
+        }
+        return UIMenu(children: children)
+    }
+
+    private func chooseGroup() {
+        let sheet = UIAlertController(
+            title: String(localized: "Group"),
+            message: String(localized: "Endpoints with the same group are listed together."),
+            preferredStyle: .actionSheet,
+        )
+        for name in knownGroups {
+            sheet.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in self?.setGroup(name) })
+        }
+        sheet.addAction(UIAlertAction(title: String(localized: "New"), style: .default) { [weak self] _ in self?.askGroupName() })
+        if !groupValue.isEmpty {
+            sheet.addAction(UIAlertAction(title: String(localized: "None"), style: .destructive) { [weak self] _ in self?.setGroup("") })
+        }
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        anchor(sheet)
+        present(sheet, animated: true)
+    }
+
+    private func askGroupName() {
+        let alert = UIAlertController(
+            title: String(localized: "New"), message: String(localized: "Enter a group name."), preferredStyle: .alert,
+        )
+        alert.addTextField { [groupValue] field in
+            field.placeholder = String(localized: "Group")
+            field.text = groupValue
+            field.autocapitalizationType = .none
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let name = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { return }
+            if !knownGroups.contains(name) { knownGroups = (knownGroups + [name]).sorted() }
+            setGroup(name)
+        })
+        present(alert, animated: true)
+    }
+
+    private func setGroup(_ name: String) {
+        groupValue = name
+        refreshIdentityRows()
     }
 
     private func refreshActionRows() {
@@ -481,14 +574,15 @@ private final class ProviderLabeledFieldCell: UITableViewCell {
         super.init(style: .default, reuseIdentifier: nil)
         selectionStyle = .none
         let label = UILabel.styled(title, style: .body)
+        label.numberOfLines = 0
         label.setContentHuggingPriority(.required, for: .horizontal)
         label.setContentCompressionResistancePriority(.required, for: .horizontal)
-        field.textAlignment = .right
+        field.textAlignment = .left
         let row = UIStackView.make([label, field], axis: .horizontal, spacing: 12, alignment: .center)
         row.distribution = .fill
         contentView.addSubview(row)
         row.snp.makeConstraints { $0.edges.equalTo(contentView.layoutMarginsGuide) }
-        field.snp.makeConstraints { $0.width.greaterThanOrEqualTo(150) }
+        field.snp.makeConstraints { $0.width.greaterThanOrEqualTo(120) }
         accessibilityLabel = title
         isAccessibilityElement = false
     }

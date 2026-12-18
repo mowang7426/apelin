@@ -1,4 +1,5 @@
 @testable import ApelinAgentWorker
+import ApelinProtocol
 import Foundation
 import KWWKAI
 import Testing

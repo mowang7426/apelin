@@ -116,7 +116,7 @@ enum ProviderRegistration {
             guard let data = raw.data(using: .utf8) else { return nil }
             return try? JSONDecoder().decode([String: String].self, from: data)
         } ?? [:]
-        var headers = model.headers
+        var headers = model.headers ?? [:]
         headers.merge(extraHeaders) { _, custom in custom }
         if let userAgent = DeepSeekProvider.extra("userAgent", in: credentials) { headers["User-Agent"] = userAgent }
         model.headers = headers

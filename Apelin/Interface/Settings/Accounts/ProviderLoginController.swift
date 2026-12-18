@@ -347,9 +347,9 @@ final class ProviderLoginController: LoginPageController {
 
     private func deleteCustomEndpoint() {
         presentConfirmation(
-            title: String(localized: "Delete Instance?"),
-            message: String(localized: "This removes the saved API key and endpoint configuration from this device."),
-            confirmTitle: String(localized: "Delete"), destructive: true,
+            title: "Delete Instance?",
+            message: "This removes the saved API key and endpoint configuration from this device.",
+            confirmTitle: "Delete", destructive: true,
         ) { [weak self] in
             guard let self else { return }
             submitting = true
@@ -365,7 +365,7 @@ final class ProviderLoginController: LoginPageController {
                 } catch {
                     submitting = false
                     render()
-                    presentNotice(title: String(localized: "Unable to Delete"), message: error.readableMessage)
+                    presentNotice(title: "Unable to Delete", message: error.readableMessage)
                 }
             }
         }

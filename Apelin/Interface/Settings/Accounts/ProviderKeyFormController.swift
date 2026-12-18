@@ -193,7 +193,7 @@ final class ProviderKeyFormController: FormTableController {
         colorControl?.isEnabled = !isSubmitting
     }
 
-    @objc private dynamic func advance(from field: AgentSignInField) {
+    private func advance(from field: AgentSignInField) {
         guard let index = keys.firstIndex(where: { $0.field == field }),
               let next = keys.dropFirst(index + 1).first(where: { $0.field != .defaultModel }),
               let nextField = fields[next.field] else { submit(); return }

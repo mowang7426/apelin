@@ -5,23 +5,40 @@ import KWWKAI
 import Network
 import Testing
 
+/// Collects request lines without capturing the stub while it is still initialising.
+private final class RequestLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lines: [String] = []
+
+    func append(_ line: String) {
+        lock.lock(); defer { lock.unlock() }
+        lines.append(line)
+    }
+
+    var all: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return lines
+    }
+}
+
 /// A tiny HTTP stub so model discovery can be exercised without a real provider.
 private final class ModelListStub: @unchecked Sendable {
     private let listener: NWListener
-    private let lock = NSLock()
-    private var recorded: [String] = []
+    private let log: RequestLog
     let port: UInt16
 
     init(status: Int, body: String) async throws {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        listener = try NWListener(using: parameters)
+        let listener = try NWListener(using: parameters)
+        let log = RequestLog()
+        self.listener = listener
+        self.log = log
         let (ports, ready) = AsyncStream<UInt16>.makeStream()
-        let box = self
         listener.stateUpdateHandler = { state in
             switch state {
             case .ready:
-                if let port = box.listener.port { ready.yield(port.rawValue) }
+                if let port = listener.port { ready.yield(port.rawValue) }
                 ready.finish()
             case .waiting, .failed, .cancelled: ready.finish()
             default: break
@@ -29,7 +46,7 @@ private final class ModelListStub: @unchecked Sendable {
         }
         listener.newConnectionHandler = { connection in
             connection.start(queue: DispatchQueue(label: "model-list-stub"))
-            box.answer(connection, status: status, body: body)
+            Self.answer(connection, status: status, body: body, log: log)
         }
         listener.start(queue: DispatchQueue(label: "model-list-stub-listener"))
         guard let port = await ports.first(where: { _ in true }) else {
@@ -40,30 +57,28 @@ private final class ModelListStub: @unchecked Sendable {
     }
 
     var requests: [String] {
-        lock.lock(); defer { lock.unlock() }
-        return recorded
+        log.all
     }
 
     func stop() {
         listener.cancel()
     }
 
-    private func answer(_ connection: NWConnection, status: Int, body: String, received: Data = Data()) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, ended, error in
+    private static func answer(
+        _ connection: NWConnection, status: Int, body: String, log: RequestLog, received: Data = Data(),
+    ) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, ended, error in
             let request = received + (data ?? Data())
             guard let separator = request.range(of: Data("\r\n\r\n".utf8)) else {
                 if ended || error != nil {
                     connection.cancel()
                 } else {
-                    self?.answer(connection, status: status, body: body, received: request)
+                    answer(connection, status: status, body: body, log: log, received: request)
                 }
                 return
             }
             let header = String(decoding: request[..<separator.lowerBound], as: UTF8.self)
-            let line = header.components(separatedBy: "\r\n").first ?? ""
-            self?.lock.lock()
-            self?.recorded.append(line)
-            self?.lock.unlock()
+            log.append(header.components(separatedBy: "\r\n").first ?? "")
             let response = "HTTP/1.1 \(status) Stub\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
             connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
         }

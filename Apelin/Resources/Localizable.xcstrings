@@ -4,10 +4,76 @@
     "This endpoint does not accept the selected API format. Choose the other format in the endpoint’s settings, or use an endpoint that supports it.": {
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقطة النهاية هذه لا تقبل تنسيق API المحدد. اختر التنسيق الآخر في إعدادات نقطة النهاية، أو استخدم نقطة نهاية تدعمه."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Endpunkt akzeptiert das gewählte API-Format nicht. Wähle in den Einstellungen des Endpunkts das andere Format oder einen Endpunkt, der es unterstützt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este punto de conexión no acepta el formato de API seleccionado. Elige el otro formato en los ajustes del punto de conexión o usa uno que lo admita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce point de terminaison n’accepte pas le format d’API sélectionné. Choisissez l’autre format dans les réglages du point de terminaison, ou utilisez un point de terminaison qui le prend en charge."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo endpoint non accetta il formato API selezionato. Scegli l’altro formato nelle impostazioni dell’endpoint o usa un endpoint che lo supporti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このエンドポイントは選択した API 形式を受け付けません。エンドポイントの設定で別の形式を選ぶか、対応しているエンドポイントを使用してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 엔드포인트는 선택한 API 형식을 지원하지 않습니다. 엔드포인트 설정에서 다른 형식을 선택하거나 이를 지원하는 엔드포인트를 사용하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ponto de extremidade não aceita o formato de API selecionado. Escolha o outro formato nas configurações do ponto de extremidade ou use um que o suporte."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта конечная точка не принимает выбранный формат API. Выберите другой формат в настройках конечной точки или используйте конечную точку, которая его поддерживает."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm cuối này không chấp nhận định dạng API đã chọn. Hãy chọn định dạng còn lại trong cài đặt điểm cuối, hoặc dùng điểm cuối hỗ trợ định dạng đó."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "这个接口不接受所选的 API 格式。请在端点设置里换成另一种格式，或改用支持该格式的接口。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個介面不接受所選的 API 格式。請在端點設定裡換成另一種格式，或改用支援該格式的介面。"
           }
         }
       }

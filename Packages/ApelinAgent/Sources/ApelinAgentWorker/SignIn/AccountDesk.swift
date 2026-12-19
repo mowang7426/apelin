@@ -334,8 +334,26 @@ actor AccountDesk {
         }
     }
 
-    func models(for provider: AgentProvider, limitsFor asked: [String] = []) async throws -> AgentModelListResponse {
-        guard let credentials = try await store.credentials(for: provider.storeID) else { throw ApelinError(.notFound, "Sign in to the provider first.") }
+    func models(
+        for provider: AgentProvider, candidateValues: [String: String]? = nil, limitsFor asked: [String] = []
+    ) async throws -> AgentModelListResponse {
+        let credentials: OAuthCredentials
+        if let candidateValues {
+            var fields: [AgentSignInField: String] = [:]
+            for (key, value) in candidateValues {
+                guard let field = AgentSignInField(rawValue: key) else {
+                    throw ApelinError(.badRequest, "\(key) is not a sign-in field")
+                }
+                fields[field] = value
+            }
+            let accepted = try Self.validated(fields, for: provider, requiresDefaultModel: false)
+            credentials = Self.apiKeyCredentials(accepted)
+        } else {
+            guard let stored = try await store.credentials(for: provider.storeID) else {
+                throw ApelinError(.notFound, "Sign in to the provider first.")
+            }
+            credentials = stored
+        }
         let models = try await ProviderModels.fetch(provider, credentials: credentials)
         guard ProviderModels.usesAPIKey(provider, credentials: credentials) else { return AgentModelListResponse(models: models) }
         return await AgentModelListResponse(models: models, limits: ProviderModels.automaticLimits(provider, credentials: credentials, models: models + asked.prefix(AgentModelListRequest.maximumLimitsAsked)))

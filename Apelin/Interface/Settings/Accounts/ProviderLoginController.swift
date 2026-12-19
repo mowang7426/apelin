@@ -23,6 +23,8 @@ final class ProviderLoginController: LoginPageController {
     @objc(apelin_currentPage) private dynamic var currentPage: URL?
     private var shownStep: SignInProgress.Step?
     @objc private dynamic var keyForm: ProviderKeyFormController?
+    /// Kept only until the model picker performs its one-shot discovery request.
+    private var pendingModelDiscoveryValues: [AgentSignInField: String]?
 
     private let pasteButton = UIButton(configuration: .gray()).then {
         $0.configuration?.cornerStyle = .large
@@ -144,10 +146,10 @@ final class ProviderLoginController: LoginPageController {
         }
         view.endEditing(true)
         SPIndicator.present(title: isEditingConfiguration ? String(localized: "Configuration Updated") : String(localized: "Signed In"), preset: .done, haptic: .success)
-        chooseModels()
+        chooseModels(candidateValues: pendingModelDiscoveryValues)
     }
 
-    @objc private dynamic func chooseModels() {
+    private func chooseModels(candidateValues: [AgentSignInField: String]? = nil) {
         guard !submitting else { return }
         submitting = true
         updatePrimary()
@@ -159,7 +161,7 @@ final class ProviderLoginController: LoginPageController {
                 guard let account = accounts.first(where: { $0.provider == self.provider && $0.signedIn }),
                       let navigation = navigationController, navigation.presentingViewController != nil
                 else { return }
-                let page = ModelActivationController(account: account)
+                let page = ModelActivationController(account: account, candidateValues: candidateValues)
                 page.navigationItem.leftBarButtonItem = .closeButton { [weak navigation] in navigation?.dismiss(animated: true) }
                 navigation.isModalInPresentation = false
                 navigation.setViewControllers([page], animated: true)
@@ -401,6 +403,7 @@ final class ProviderLoginController: LoginPageController {
 
     private func send(_ values: [AgentSignInField: String], saveWithoutVerification: Bool = false) {
         guard let handle, !submitting else { return }
+        pendingModelDiscoveryValues = values
         submitting = true
         render()
         Task { [weak self] in

@@ -118,9 +118,12 @@ public struct AgentModelListRequest: OperationRequest {
     public static let operation = AppOperation.agentModelList
     public static let maximumLimitsAsked = 256
     public var provider: AgentProvider
+    /// Unsaved API-key form values used for a one-shot model discovery request.
+    /// These values are never persisted by the worker.
+    public var candidateValues: [String: String]?
     public var limitsFor: [String]?
-    public init(provider: AgentProvider, limitsFor: [String]? = nil) {
-        self.provider = provider; self.limitsFor = limitsFor
+    public init(provider: AgentProvider, candidateValues: [String: String]? = nil, limitsFor: [String]? = nil) {
+        self.provider = provider; self.candidateValues = candidateValues; self.limitsFor = limitsFor
     }
 }
 
@@ -212,8 +215,9 @@ public extension ApelinService {
         try await send(AgentAPIConfigurationRequest(provider: provider))
     }
 
-    func agentModelList(provider: AgentProvider, limitsFor: [String]? = nil) async throws -> AgentModelListResponse {
-        try await send(AgentModelListRequest(provider: provider, limitsFor: limitsFor))
+    func agentModelList(provider: AgentProvider, candidateValues: [AgentSignInField: String]? = nil, limitsFor: [String]? = nil) async throws -> AgentModelListResponse {
+        let values = candidateValues?.reduce(into: [String: String]()) { $0[$1.key.rawValue] = $1.value }
+        return try await send(AgentModelListRequest(provider: provider, candidateValues: values, limitsFor: limitsFor))
     }
 
     func agentModelActivate(provider: AgentProvider, models: [String]) async throws -> TaskHandle {

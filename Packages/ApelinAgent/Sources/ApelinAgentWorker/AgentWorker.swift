@@ -92,7 +92,9 @@ public enum AgentWorker {
         case .agentBalance: await WorkerMain.serve(AgentBalanceRequest.self, request) { await accounts.balance(for: $0.provider) }
         case .agentAPIConfiguration: await WorkerMain.serve(AgentAPIConfigurationRequest.self, request) { try await accounts.apiConfiguration(for: $0.provider) }
         case .agentConnectionTest: await WorkerMain.serve(AgentConnectionTestRequest.self, request) { await accounts.connectionTest($0) }
-        case .agentModelList: await WorkerMain.serve(AgentModelListRequest.self, request) { try await accounts.models(for: $0.provider, limitsFor: $0.limitsFor ?? []) }
+        case .agentModelList: await WorkerMain.serve(AgentModelListRequest.self, request) {
+            try await accounts.models(for: $0.provider, candidateValues: $0.candidateValues, limitsFor: $0.limitsFor ?? [])
+        }
         case .agentModelActivate:
             await serveSignInTask(AgentModelActivateRequest.self, request, missing: "model verification requires a task") {
                 try await accounts.activateModels($0, taskID: $1, reporter: SignInReporter(context: context))

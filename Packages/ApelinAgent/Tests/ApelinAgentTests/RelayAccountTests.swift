@@ -68,6 +68,17 @@ struct RelayAccountTests {
             for: .openAICompatible, requiresDefaultModel: false,
         )
         #expect(named[.displayName] == "星驰")
+        // An unreadable name is cleaned rather than refused, and a blank one falls back to the host.
+        let odd = try AccountDesk.validated(
+            [.displayName: "  星驰\n\tx  ", .baseURL: Self.base, .apiKey: "sk-1"],
+            for: .openAICompatible, requiresDefaultModel: false,
+        )
+        #expect(odd[.displayName] == "星驰  x")
+        let long = try AccountDesk.validated(
+            [.displayName: String(repeating: "n", count: 80), .baseURL: Self.base, .apiKey: "sk-1"],
+            for: .openAICompatible, requiresDefaultModel: false,
+        )
+        #expect(long[.displayName]?.count == 64)
         // The key, the address and the model stay mandatory.
         for missing: [AgentSignInField: String] in [
             [.baseURL: Self.base, .defaultModel: "m"],

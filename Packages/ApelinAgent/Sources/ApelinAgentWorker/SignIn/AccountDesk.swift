@@ -495,7 +495,7 @@ actor AccountDesk {
         }
         var accepted: [AgentSignInField: String] = [:]
         for field in fields {
-            let value = (values[field.field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            var value = (values[field.field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if value.isEmpty {
                 // Presentation rows (a name, a colour, a group, a format switch) can be
                 // hidden by the editor that sends this form, so a blank one is defaulted
@@ -524,7 +524,10 @@ actor AccountDesk {
             case .defaultModel:
                 guard value.count <= 256, !value.unicodeScalars.contains(where: Self.isSpaceOrControl) else { throw ApelinError(.badRequest, "Enter a valid model ID without spaces or line breaks.") }
             case .displayName:
-                guard value.count <= 64, !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { throw ApelinError(.badRequest, "Enter a provider name without control characters.") }
+                // A name is a label, so it is cleaned and shortened instead of refused;
+                // an unreadable one is dropped so the host can stand in for it.
+                value = Self.cleanedLabel(value)
+                if value.isEmpty { continue }
             case .apiFormat:
                 guard ["chat-completions", "responses"].contains(value) else { throw ApelinError(.badRequest, "Choose Chat Completions or Responses API.") }
             case .userAgent:
@@ -532,7 +535,8 @@ actor AccountDesk {
             case .headers:
                 guard value.utf8.count <= 16_384, Self.validHeaders(value) else { throw ApelinError(.badRequest, "Enter request headers as a JSON object of string values.") }
             case .group:
-                guard value.count <= 64, !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { throw ApelinError(.badRequest, "Enter a valid provider group.") }
+                value = Self.cleanedLabel(value)
+                if value.isEmpty { continue }
             case .color:
                 guard ["blue", "orange", "green", "purple", "gray"].contains(value) else { throw ApelinError(.badRequest, "Choose one of the available provider colors.") }
             case .balanceEnabled:
@@ -581,6 +585,12 @@ actor AccountDesk {
 
     static func isValidKey(_ value: String) -> Bool {
         !value.isEmpty && value.count <= 4096 && !value.unicodeScalars.contains(where: isSpaceOrControl)
+    }
+
+    /// A label without control characters, on one line and no longer than a list shows.
+    static func cleanedLabel(_ raw: String) -> String {
+        let scalars = raw.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : String($0) }.joined()
+        return String(scalars.prefix(64)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func isSpaceOrControl(_ scalar: Unicode.Scalar) -> Bool {

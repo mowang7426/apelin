@@ -61,7 +61,7 @@ final class ModelGroupsController: FormTableController {
     static func summary(_ group: ModelGroup) -> String {
         group.members.isEmpty
             ? String(localized: "No Models Yet", defaultValue: "还没有模型")
-            : group.members.map(\.model).joined(separator: " → ")
+            : group.members.map(\.model).joined(separator: ", ")
     }
 
     private func addGroup() {

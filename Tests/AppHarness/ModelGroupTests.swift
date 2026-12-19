@@ -1,0 +1,50 @@
+import ApelinProtocol
+import Foundation
+
+/// Model groups decide which model answers next, so an empty one must still be
+/// stored: the user creates it first, then fills it from its own page.
+func runModelGroupTests() {
+    let suite = "wiki.qaq.apelin.tests.modelGroups." + UUID().uuidString
+    guard let defaults = UserDefaults(suiteName: suite) else {
+        require(false, "could not make a scratch defaults suite")
+        return
+    }
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    // A brand-new group has no members and must survive a read.
+    require(ModelGroupStore.groups(in: defaults).isEmpty)
+    let empty = ModelGroupStore.makeGroup(name: "  gongyi  ")
+    require(empty.name == "gongyi" && empty.members.isEmpty, "a new group trims its name and starts empty")
+    ModelGroupStore.setGroups([empty], in: defaults)
+    let stored = ModelGroupStore.groups(in: defaults)
+    require(stored.count == 1 && stored.first?.id == empty.id, "an empty group is still listed after saving")
+    require(ModelGroupStore.group(empty.id, in: stored)?.name == "gongyi")
+
+    // A list this build cannot read is set aside, not overwritten on the next save.
+    defaults.set(Data("not json".utf8), forKey: "modelGroups")
+    require(ModelGroupStore.groups(in: defaults).isEmpty)
+    require(defaults.data(forKey: "modelGroups.unreadable") != nil, "unreadable groups are kept beside the key")
+    ModelGroupStore.setGroups([empty], in: defaults)
+    require(defaults.data(forKey: "modelGroups.unreadable") == nil, "a good save clears the backup")
+    require(ModelGroupStore.groups(in: defaults).count == 1)
+
+    // A blank name falls back instead of storing nothing.
+    require(ModelGroupStore.makeGroup(name: "   ").name == String(localized: "New Group"))
+    require(ModelGroupStore.makeGroup(name: String(repeating: "x", count: 80)).name.count == ModelGroupStore.maximumNameLength)
+
+    // One model cannot stand in for anything yet; two can.
+    let solo = ModelGroup(id: UUID(), name: "Solo", members: [ModelGroupMember(provider: .openAI, model: "gpt-4o")])
+    let pair = ModelGroup(id: UUID(), name: "Pair", members: [
+        ModelGroupMember(provider: .openAI, model: "gpt-4o"),
+        ModelGroupMember(provider: .deepSeek, model: "deepseek-chat"),
+    ])
+    require(ModelGroupStore.readyGroups(in: [empty, solo]).isEmpty, "a group with fewer than two models cannot fail over")
+    require(ModelGroupStore.readyGroups(in: [empty, solo, pair]).map(\.id) == [pair.id])
+
+    // The standby is the next member, and the last one wraps to the first.
+    let first = ModelGroupMember(provider: .openAI, model: "gpt-4o")
+    let second = ModelGroupMember(provider: .deepSeek, model: "deepseek-chat")
+    require(ModelGroupStore.successor(after: first, in: pair) == second)
+    require(ModelGroupStore.successor(after: second, in: pair) == first, "the last member wraps around")
+    require(ModelGroupStore.successor(after: first, in: solo) == nil, "a lone member has no standby")
+}

@@ -26,38 +26,67 @@ struct ModelGroup: Codable, Equatable {
 /// provider names and model identifiers, never keys.
 enum ModelGroupStore {
     private static let key = "modelGroups"
+    /// The last list this build could not decode, kept for recovery.
+    private static let unreadableKey = "modelGroups.unreadable"
     private static let automaticKey = "modelGroups.automaticFailover"
     static let maximumMembers = 16
     static let maximumNameLength = 40
 
     static var groups: [ModelGroup] {
-        get {
-            let data = UserDefaults.standard.data(forKey: key)
-            guard let data else { return [] }
-            let decoded = try? JSONDecoder().decode([ModelGroup].self, from: data)
-            return (decoded ?? []).filter { !$0.members.isEmpty }
+        get { groups(in: .standard) }
+        set { setGroups(newValue, in: .standard) }
+    }
+
+    static func groups(in defaults: UserDefaults) -> [ModelGroup] {
+        let data = defaults.data(forKey: key)
+        guard let data else { return [] }
+        guard let decoded = try? JSONDecoder().decode([ModelGroup].self, from: data) else {
+            // Keep the old bytes beside the key so a later write cannot erase
+            // groups this build does not understand.
+            defaults.set(data, forKey: unreadableKey)
+            return []
         }
-        set {
-            let cleaned = newValue.filter { !$0.members.isEmpty }
-            UserDefaults.standard.set(try? JSONEncoder().encode(cleaned), forKey: key)
-            NotificationCenter.default.post(name: .modelGroupsChanged, object: nil)
-        }
+        return decoded
+    }
+
+    static func setGroups(_ value: [ModelGroup], in defaults: UserDefaults) {
+        // A new group has no members yet; keep it so models can be added to it.
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
+        defaults.removeObject(forKey: unreadableKey)
+        NotificationCenter.default.post(name: .modelGroupsChanged, object: nil)
     }
 
     /// Whether a turn that hits a provider error is retried on the next member.
     static var automaticFailover: Bool {
-        get {
-            guard UserDefaults.standard.object(forKey: automaticKey) != nil else { return true }
-            return UserDefaults.standard.bool(forKey: automaticKey)
-        }
-        set {
-            UserDefaults.standard.set(newValue, forKey: automaticKey)
-            NotificationCenter.default.post(name: .modelGroupsChanged, object: nil)
-        }
+        get { automaticFailover(in: .standard) }
+        set { setAutomaticFailover(newValue, in: .standard) }
+    }
+
+    static func automaticFailover(in defaults: UserDefaults) -> Bool {
+        guard defaults.object(forKey: automaticKey) != nil else { return true }
+        return defaults.bool(forKey: automaticKey)
+    }
+
+    static func setAutomaticFailover(_ value: Bool, in defaults: UserDefaults) {
+        defaults.set(value, forKey: automaticKey)
+        NotificationCenter.default.post(name: .modelGroupsChanged, object: nil)
     }
 
     static func group(id: UUID) -> ModelGroup? {
-        groups.first { $0.id == id }
+        group(id, in: groups)
+    }
+
+    static func group(_ id: UUID, in list: [ModelGroup]) -> ModelGroup? {
+        list.first { $0.id == id }
+    }
+
+    /// Groups that can actually stand in for each other.
+    static func readyGroups() -> [ModelGroup] {
+        readyGroups(in: groups)
+    }
+
+    static func readyGroups(in list: [ModelGroup]) -> [ModelGroup] {
+        list.filter { $0.members.count > 1 }
     }
 
     static func isMember(_ selection: ComposerModelSelection, of group: ModelGroup) -> Bool {
@@ -82,11 +111,17 @@ enum ModelGroupStore {
 
     @discardableResult
     static func addGroup(name: String) -> ModelGroup {
-        let group = ModelGroup(id: UUID(), name: cleanedName(name, fallback: String(localized: "New Group")), members: [])
+        let group = makeGroup(name: name)
         var all = groups
         all.append(group)
         groups = all
         return group
+    }
+
+    /// A named group with no models yet. It is stored as-is, so the user can
+    /// open it and add the models it should stand by for.
+    static func makeGroup(name: String) -> ModelGroup {
+        ModelGroup(id: UUID(), name: cleanedName(name, fallback: String(localized: "New Group")), members: [])
     }
 
     static func rename(_ id: UUID, to name: String) {

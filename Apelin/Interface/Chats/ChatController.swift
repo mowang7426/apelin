@@ -492,7 +492,8 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                 }
                 let selected = ComposerModelSelection.current
                 var elements: [UIMenuElement] = []
-                let groups = ModelGroupStore.groups
+                // Only groups with a standby can keep a chat going.
+                let groups = ModelGroupStore.readyGroups()
                 if !groups.isEmpty {
                     elements.append(UIMenu(
                         title: String(localized: "Model Groups"), options: .displayInline,

@@ -395,9 +395,23 @@ final class ProviderLoginController: LoginPageController {
                 presentNotice(title: "Test Failed", message: result.message ?? "The endpoint did not answer.")
                 return
             }
-            let detail = [result.model, result.latencyMilliseconds.map { "\($0) ms" }].compactMap { $0 }.joined(separator: ", ")
-            presentNotice(title: "Connection Works", message: detail.isEmpty ? "The endpoint answered." : detail)
-            if savingOnSuccess { send(values, saveWithoutVerification: true) }
+            // The endpoint may only serve the other OpenAI route; adopt the one that answered.
+            var accepted = values
+            let switched = result.format.map { $0 != values[.apiFormat] } ?? false
+            if let detected = result.format, switched {
+                form?.applyDetectedFormat(detected)
+                accepted[.apiFormat] = detected
+                presentNotice(
+                    title: "Connection Works",
+                    message: detected == "responses"
+                        ? "This endpoint answers on the Responses API. Apelin switched the format for you."
+                        : "This endpoint answers on Chat Completions. Apelin switched the format for you.",
+                )
+            } else {
+                let detail = [result.model, result.latencyMilliseconds.map { "\($0) ms" }].compactMap { $0 }.joined(separator: ", ")
+                presentNotice(title: "Connection Works", message: detail.isEmpty ? "The endpoint answered." : detail)
+            }
+            if savingOnSuccess { send(accepted, saveWithoutVerification: true) }
         }
     }
 

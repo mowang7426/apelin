@@ -201,8 +201,11 @@ public struct AgentConnectionTestResponse: Codable, Sendable, Equatable {
     public var message: String?
     public var model: String?
     public var latencyMilliseconds: Int?
-    public init(succeeded: Bool, message: String? = nil, model: String? = nil, latencyMilliseconds: Int? = nil) {
-        self.succeeded = succeeded; self.message = message; self.model = model; self.latencyMilliseconds = latencyMilliseconds
+    /// The API format that actually answered, which may differ from the one the form chose.
+    public var format: String?
+    public init(succeeded: Bool, message: String? = nil, model: String? = nil, latencyMilliseconds: Int? = nil, format: String? = nil) {
+        self.succeeded = succeeded; self.message = message; self.model = model
+        self.latencyMilliseconds = latencyMilliseconds; self.format = format
     }
 }
 

@@ -3,11 +3,17 @@ import Foundation
 import KWWKAI
 
 /// One real round trip against a configured endpoint. The probe sends a tiny
-/// completion request and only reports a local verdict, never the body.
+/// streaming completion request and only reports a local verdict, never the body.
 enum ProviderConnectionTest {
+    /// A format the endpoint refused as a whole, so the other one can be tried.
+    private struct Refusal {
+        var status: Int
+    }
+
     static func probe(
         endpoint: URL, modelsEndpoint: URL, key: String, model: String?, format: String,
         headers raw: String?, userAgent: String?,
+        alternate: (format: String, endpoint: URL)? = nil,
         fetch: ProviderBalance.Fetch = ProviderBalance.fetch,
     ) async -> AgentConnectionTestResponse {
         guard !key.isEmpty, key.count <= 4096, !key.contains("\r"), !key.contains("\n") else {
@@ -27,44 +33,89 @@ enum ProviderConnectionTest {
             selectedModel = discovered
         }
 
+        var result = await self.probeFormat(
+            endpoint: endpoint, key: key, model: selectedModel, format: format,
+            headers: raw, userAgent: userAgent, fetch: fetch,
+        )
+        // Some endpoints serve only one of the two OpenAI routes. Ask the other one
+        // before blaming the key or the model, and report the format that answered.
+        if result.verdict == .wrongRoute, let alternate {
+            let second = await self.probeFormat(
+                endpoint: alternate.endpoint, key: key, model: selectedModel, format: alternate.format,
+                headers: raw, userAgent: userAgent, fetch: fetch,
+            )
+            if second.verdict == .answered {
+                result = second
+                result.response.format = alternate.format
+            }
+        }
+        return result.response
+    }
+
+    private enum Verdict { case answered, wrongRoute, rejected }
+
+    private struct Attempt {
+        var verdict: Verdict
+        var response: AgentConnectionTestResponse
+    }
+
+    private static func probeFormat(
+        endpoint: URL, key: String, model: String, format: String,
+        headers raw: String?, userAgent: String?, fetch: ProviderBalance.Fetch,
+    ) async -> Attempt {
+        // Streaming is the only mode some endpoints accept, and a one-token stream
+        // is no more expensive than a one-token completion.
         let body: [String: Any] = format == "responses"
-            ? ["model": selectedModel, "input": "Reply with OK.", "max_output_tokens": 1]
-            : ["model": selectedModel, "messages": [["role": "user", "content": "Reply with OK."]], "max_tokens": 1]
+            ? ["model": model, "input": "Reply with OK.", "max_output_tokens": 1, "stream": true]
+            : ["model": model, "messages": [["role": "user", "content": "Reply with OK."]], "max_tokens": 1, "stream": true]
         guard let payload = try? JSONSerialization.data(withJSONObject: body) else {
-            return AgentConnectionTestResponse(succeeded: false, message: "Unable to build the test request.")
+            return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "Unable to build the test request."))
         }
         var request = makeRequest(endpoint, method: "POST", key: key, headers: raw, userAgent: userAgent)
         request.httpBody = payload
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         do {
             let (data, response) = try await fetch(request)
             guard response.url == request.url else {
-                return AgentConnectionTestResponse(succeeded: false, message: "The endpoint answered from a different address. Check the base URL.")
+                return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint answered from a different address. Check the base URL."))
             }
+            let text = String(decoding: data.prefix(64 * 1024), as: UTF8.self)
             switch response.statusCode {
             case 200:
-                guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                    return AgentConnectionTestResponse(succeeded: false, message: "The endpoint answered, but not with a completion. Check the API format.")
+                let recognized = format == "responses"
+                    ? text.contains("\"output\"") || text.contains("response.") || text.contains("output_text")
+                    : text.contains("chat.completion") || text.contains("\"choices\"") || text.contains("\"delta\"")
+                guard recognized else {
+                    return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(
+                        succeeded: false, message: "The endpoint answered, but not with a completion. Check the API format.",
+                    ))
                 }
-                guard object["error"] == nil else {
-                    return AgentConnectionTestResponse(succeeded: false, message: "The endpoint returned an error for this key and model.")
-                }
-                let recognized = format == "responses" ? object["output"] != nil : object["choices"] != nil
-                return AgentConnectionTestResponse(
-                    succeeded: recognized,
-                    message: recognized ? nil : "The endpoint answered, but not with a completion. Check the API format.",
-                    model: selectedModel,
-                )
-            case 401, 403: return AgentConnectionTestResponse(succeeded: false, message: "The endpoint rejected this API key.")
-            case 404: return AgentConnectionTestResponse(succeeded: false, message: String(localized: "The endpoint could not find the selected model or API route. Check the model ID, base URL and API format."))
-            case 429: return AgentConnectionTestResponse(succeeded: false, message: "The endpoint is rate limiting requests right now.")
-            case 400, 422: return AgentConnectionTestResponse(succeeded: false, message: "The endpoint rejected the test request. Check the model ID and API format.")
-            default: return AgentConnectionTestResponse(succeeded: false, message: "The endpoint answered with an error.")
+                return Attempt(verdict: .answered, response: AgentConnectionTestResponse(succeeded: true, model: model, format: format))
+            case 404:
+                return Attempt(verdict: .wrongRoute, response: AgentConnectionTestResponse(
+                    succeeded: false, model: model,
+                    message: String(localized: "The endpoint could not find the selected model or API route. Check the model ID, base URL and API format."),
+                ))
+            case 400, 422:
+                // A route that exists but refuses the body is still the wrong shape: offer the other format.
+                let wrongShape = text.contains("completions") || text.contains("Responses") || text.contains("responses")
+                    || text.contains("stream") || text.contains("unsupported")
+                return Attempt(verdict: wrongShape ? .wrongRoute : .rejected, response: AgentConnectionTestResponse(
+                    succeeded: false, model: model,
+                    message: "The endpoint rejected the test request. Check the model ID and API format.",
+                ))
+            case 401, 403:
+                return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint rejected this API key."))
+            case 429:
+                return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint is rate limiting requests right now."))
+            default:
+                return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint answered with an error."))
             }
         } catch let error as URLError where error.code == .timedOut {
-            return AgentConnectionTestResponse(succeeded: false, message: "The endpoint did not answer in time.")
+            return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint did not answer in time."))
         } catch {
-            return AgentConnectionTestResponse(succeeded: false, message: "The endpoint could not be reached.")
+            return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint could not be reached."))
         }
     }
 
@@ -82,7 +133,7 @@ enum ProviderConnectionTest {
                 let message: String
                 switch response.statusCode {
                 case 401, 403: message = "The endpoint rejected this API key."
-                case 404: message = String(localized: "Enter the model ID accepted by this provider.")
+                case 404: message = String(localized: "This base URL has no model list endpoint. Enter the model ID manually.")
                 case 429: message = "The endpoint is rate limiting requests right now."
                 default: message = String(localized: "Enter the model ID accepted by this provider.")
                 }

@@ -200,10 +200,15 @@ actor AccountDesk {
             return AgentConnectionTestResponse(succeeded: false, message: "Enter a valid HTTP or HTTPS address.")
         }
         let started = Date()
+        let alternateFormat = format == "responses" ? "chat-completions" : "responses"
+        let alternate = Self.connectionEndpoints(baseURL: base, format: alternateFormat).map {
+            (format: alternateFormat, endpoint: $0.completion)
+        }
         let result = await ProviderConnectionTest.probe(
             endpoint: endpoints.completion, modelsEndpoint: endpoints.models, key: key,
             model: model.isEmpty ? nil : model,
             format: format, headers: values[.headers], userAgent: values[.userAgent],
+            alternate: alternate,
         )
         var response = result
         response.latencyMilliseconds = Int(Date().timeIntervalSince(started) * 1000)

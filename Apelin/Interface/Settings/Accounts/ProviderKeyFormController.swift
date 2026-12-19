@@ -396,9 +396,42 @@ final class ProviderKeyFormController: FormTableController {
         } else {
             dismiss(animated: true)
         }
-        // The chosen model completes the form, so save it and go on to model selection.
-        // Waiting for the picker's dismissal keeps the progress card from being presented mid-transition.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.saveWithoutVerification() }
+        // Some endpoints serve only one of the two OpenAI routes (Responses-only relays
+        // are common). Probe with the chosen model so the saved format is the one that
+        // actually answers, then save and continue to model selection.
+        let submitted = values
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            self?.confirmFormatThenSave(submitted)
+        }
+    }
+
+    private func confirmFormatThenSave(_ submitted: [AgentSignInField: String]) {
+        guard !isSubmitting, !discovering else { return }
+        discovering = true
+        Task { [weak self] in
+            guard let self else { return }
+            defer { discovering = false }
+            var accepted = submitted
+            do {
+                let probe = try await TaskRunner.runProviderProgress(title: "Checking Format", from: self) {
+                    try await ApelinService.app.agentConnectionTest(provider: self.provider, fields: submitted)
+                }
+                if let detected = probe.format, detected != submitted[.apiFormat] {
+                    applyDetectedFormat(detected)
+                    accepted[.apiFormat] = detected
+                }
+            } catch {
+                // A failed probe is not fatal here: the model list already answered.
+            }
+            saveWithoutVerification(with: accepted)
+        }
+    }
+
+    /// Saves the values supplied rather than re-reading the fields mid-request.
+    @objc dynamic func saveWithoutVerification(with accepted: [AgentSignInField: String]) {
+        guard isReady, !isSubmitting else { return }
+        view.endEditing(true)
+        onSubmit?(accepted, true)
     }
 
     private func promptForModelID() {
@@ -414,6 +447,16 @@ final class ProviderKeyFormController: FormTableController {
             }
             applyFetchedModel(model)
         }
+    }
+
+    /// Applies the API format the endpoint actually answered on.
+    @objc dynamic func applyDetectedFormat(_ format: String) {
+        guard format == "responses" || format == "chat-completions" else { return }
+        let index = format == "responses" ? 1 : 0
+        guard apiFormatControl?.selectedSegmentIndex != index else { return }
+        apiFormatIndex = index
+        apiFormatControl?.selectedSegmentIndex = index
+        updateSubmit()
     }
 
     @objc dynamic func saveWithoutVerification() {

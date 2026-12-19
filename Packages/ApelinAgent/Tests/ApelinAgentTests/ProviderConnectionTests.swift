@@ -56,7 +56,7 @@ struct ProviderConnectionTests {
 
     @Test
     func `manual model skips model discovery`() async throws {
-        let mock = ConnectionFetchMock([(200, #"{"choices":[]}"#)])
+        let mock = ConnectionFetchMock([(200, #"data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"#)])
         let result = await Self.probe(model: "chosen-by-user", mock: mock)
         let requests = mock.requests
         #expect(result.succeeded)
@@ -72,7 +72,7 @@ struct ProviderConnectionTests {
     func `automatic model uses discovered id rather than a fixed default`() async throws {
         let mock = ConnectionFetchMock([
             (200, #"{"data":[{"id":"tenant/custom-model"}]}"#),
-            (200, #"{"choices":[]}"#),
+            (200, #"data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"#),
         ])
         let result = await Self.probe(model: nil, mock: mock)
         let requests = mock.requests
@@ -102,7 +102,7 @@ struct ProviderConnectionTests {
 
     @Test
     func `responses format sends input and output token limit`() async throws {
-        let mock = ConnectionFetchMock([(200, #"{"output":[]}"#)])
+        let mock = ConnectionFetchMock([(200, #"event: response.output_text.delta\ndata: {\"delta\":\"OK\"}\n\n"#)])
         let result = await Self.probe(format: "responses", mock: mock)
         let requests = mock.requests
         #expect(result.succeeded)
@@ -111,12 +111,13 @@ struct ProviderConnectionTests {
         #expect(body["model"] as? String == "user-model")
         #expect(body["input"] as? String == "Reply with OK.")
         #expect(body["max_output_tokens"] as? Int == 1)
+        #expect(body["stream"] as? Bool == true)
         #expect(body["messages"] == nil && body["max_tokens"] == nil)
     }
 
     @Test
     func `chat completions format sends messages and token limit`() async throws {
-        let mock = ConnectionFetchMock([(200, #"{"choices":[]}"#)])
+        let mock = ConnectionFetchMock([(200, #"data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"#)])
         let result = await Self.probe(mock: mock)
         let requests = mock.requests
         #expect(result.succeeded)
@@ -124,9 +125,45 @@ struct ProviderConnectionTests {
         let body = try Self.jsonBody(try #require(requests.first))
         #expect(body["model"] as? String == "user-model")
         #expect(body["max_tokens"] as? Int == 1)
+        #expect(body["stream"] as? Bool == true)
         #expect(body["max_output_tokens"] == nil && body["input"] == nil)
         let messages = try #require(body["messages"] as? [[String: String]])
         #expect(messages == [["role": "user", "content": "Reply with OK."]])
+    }
+
+    @Test
+    func `a responses-only endpoint is probed on the other route instead of failing`() async throws {
+        let chat = URL(string: "https://provider.example/v1/chat/completions")!
+        let responses = URL(string: "https://provider.example/v1/responses")!
+        let mock = ConnectionFetchMock([
+            (404, #"{"error":{"message":"this service only supports the Responses API"}}"#),
+            (200, "event: response.output_text.delta\ndata: {\"delta\":\"OK\"}\n\n"),
+        ])
+        let result = await ProviderConnectionTest.probe(
+            endpoint: chat, modelsEndpoint: Self.models, key: Self.apiKey,
+            model: "user-model", format: "chat-completions", headers: nil, userAgent: nil,
+            alternate: (format: "responses", endpoint: responses),
+            fetch: { request in try await mock.fetch(request) },
+        )
+        #expect(result.succeeded)
+        #expect(result.format == "responses")
+        let requests = mock.requests
+        #expect(requests.map { $0.url?.path ?? "" } == ["/v1/chat/completions", "/v1/responses"])
+        #expect(try Self.jsonBody(requests[1])["input"] as? String == "Reply with OK.")
+    }
+
+    @Test
+    func `a rejected key is not retried on the other route`() async {
+        let mock = ConnectionFetchMock([(401, #"{"error":"unauthorized"}"#)])
+        let result = await ProviderConnectionTest.probe(
+            endpoint: Self.endpoint, modelsEndpoint: Self.models, key: Self.apiKey,
+            model: "user-model", format: "chat-completions", headers: nil, userAgent: nil,
+            alternate: (format: "responses", endpoint: URL(string: "https://provider.example/v1/responses")!),
+            fetch: { request in try await mock.fetch(request) },
+        )
+        #expect(!result.succeeded)
+        #expect(result.format == nil)
+        #expect(mock.requests.count == 1)
     }
 
     @Test

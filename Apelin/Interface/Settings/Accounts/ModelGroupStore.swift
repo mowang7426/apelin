@@ -32,10 +32,10 @@ enum ModelGroupStore {
 
     static var groups: [ModelGroup] {
         get {
-            guard let data = UserDefaults.standard.data(forKey: key),
-                  let decoded = try? JSONDecoder().decode([ModelGroup].self, from: data)
-            else { return [] }
-            return decoded.filter { !$0.members.isEmpty }
+            let data = UserDefaults.standard.data(forKey: key)
+            guard let data else { return [] }
+            let decoded = try? JSONDecoder().decode([ModelGroup].self, from: data)
+            return (decoded ?? []).filter { !$0.members.isEmpty }
         }
         set {
             let cleaned = newValue.filter { !$0.members.isEmpty }

@@ -339,15 +339,7 @@ actor AccountDesk {
     ) async throws -> AgentModelListResponse {
         let credentials: OAuthCredentials
         if let candidateValues {
-            var fields: [AgentSignInField: String] = [:]
-            for (key, value) in candidateValues {
-                guard let field = AgentSignInField(rawValue: key) else {
-                    throw ApelinError(.badRequest, "\(key) is not a sign-in field")
-                }
-                fields[field] = value
-            }
-            let accepted = try Self.validated(fields, for: provider, requiresDefaultModel: false)
-            credentials = Self.apiKeyCredentials(accepted)
+            credentials = try Self.discoveryCredentials(candidateValues, for: provider)
         } else {
             guard let stored = try await store.credentials(for: provider.storeID) else {
                 throw ApelinError(.notFound, "Sign in to the provider first.")
@@ -357,6 +349,68 @@ actor AccountDesk {
         let models = try await ProviderModels.fetch(provider, credentials: credentials)
         guard ProviderModels.usesAPIKey(provider, credentials: credentials) else { return AgentModelListResponse(models: models) }
         return await AgentModelListResponse(models: models, limits: ProviderModels.automaticLimits(provider, credentials: credentials, models: models + asked.prefix(AgentModelListRequest.maximumLimitsAsked)))
+    }
+
+    /// Keeps only what a model-list request actually needs, so presentation fields
+    /// (name, colour, group, balance settings) can never block discovery.
+    static func discoveryCredentials(_ values: [String: String], for provider: AgentProvider) throws -> OAuthCredentials {
+        var submitted: [AgentSignInField: String] = [:]
+        for (key, value) in values {
+            guard let field = AgentSignInField(rawValue: key) else {
+                throw ApelinError(.badRequest, "\(key) is not a sign-in field")
+            }
+            submitted[field] = value
+        }
+        func trimmed(_ field: AgentSignInField) -> String {
+            (submitted[field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        let key = trimmed(.apiKey)
+        if key.isEmpty, provider.kind == .openAICompatible,
+           let raw = submitted[.relayAccounts], let data = raw.data(using: .utf8),
+           let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data),
+           let relayed = rows.first(where: { $0.enabled && isValidKey(($0.apiKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) }) {
+            // A relay list is enough to ask the endpoint for its catalogue.
+            return try discoveryCredentials(
+                values.filter { $0.key != AgentSignInField.relayAccounts.rawValue }
+                    .merging([AgentSignInField.apiKey.rawValue: relayed.apiKey ?? ""]) { _, new in new },
+                for: provider,
+            )
+        }
+        guard !key.isEmpty else { throw ApelinError(.badRequest, missing(.apiKey)) }
+        guard isValidKey(key) else { throw ApelinError(.badRequest, "Enter a valid API key without spaces or line breaks.") }
+
+        let address = trimmed(.baseURL)
+        guard !address.isEmpty else { throw ApelinError(.badRequest, missing(.baseURL)) }
+        guard address.count <= 2048, let parts = URLComponents(string: address), let scheme = parts.scheme?.lowercased(),
+              scheme == "https" || scheme == "http", parts.host?.isEmpty == false,
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil
+        else { throw ApelinError(.badRequest, "Enter a valid HTTP or HTTPS address.") }
+
+        var credentials = OAuthCredentials(access: key, refresh: "", expires: .max)
+        credentials.extras[AgentSignInField.baseURL.rawValue] = .string(address)
+        let format = trimmed(.apiFormat)
+        if !format.isEmpty {
+            guard ["chat-completions", "responses"].contains(format) else {
+                throw ApelinError(.badRequest, "Choose Chat Completions or Responses API.")
+            }
+            credentials.extras[AgentSignInField.apiFormat.rawValue] = .string(format)
+        }
+        let userAgent = trimmed(.userAgent)
+        if !userAgent.isEmpty {
+            guard userAgent.count <= 256, !userAgent.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
+                throw ApelinError(.badRequest, "Enter a valid User-Agent.")
+            }
+            credentials.extras[AgentSignInField.userAgent.rawValue] = .string(userAgent)
+        }
+        let headers = trimmed(.headers)
+        if !headers.isEmpty {
+            guard headers.utf8.count <= 16_384, validHeaders(headers) else {
+                throw ApelinError(.badRequest, "Enter request headers as a JSON object of string values.")
+            }
+            credentials.extras[AgentSignInField.headers.rawValue] = .string(headers)
+        }
+        return credentials
     }
 
     func activateModels(_ request: AgentModelActivateRequest, taskID: TaskID, reporter: SignInReporter) async throws {

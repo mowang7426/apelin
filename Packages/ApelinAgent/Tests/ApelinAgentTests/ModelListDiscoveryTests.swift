@@ -130,6 +130,63 @@ struct ModelListDiscoveryTests {
     }
 
     @Test
+    func `presentation fields can never block model discovery`() async throws {
+        let stub = try await ModelListStub(status: 200, body: #"{"data":[{"id":"m-one"}]}"#)
+        defer { stub.stop() }
+        let provider = AgentProvider.openAICompatibleEndpoint(7)
+        // A blank name, a stale colour and a group the form has not resolved yet are all irrelevant to /models.
+        let listed = try await AccountDesk(store: DeliveredCredentialSource()).models(
+            for: provider,
+            candidateValues: [
+                "displayName": "",
+                "color": "",
+                "group": "\u{0}broken",
+                "balanceProtocol": "",
+                "refreshMinutes": "",
+                "baseUrl": "http://127.0.0.1:\(stub.port)/v1",
+                "apiKey": "form-key",
+                "apiFormat": "",
+            ],
+            limitsFor: [],
+        )
+        #expect(listed.models == ["m-one"])
+
+        // Missing networking values still fail, with the wording that matches the field.
+        for (values, expected) in [
+            (["baseUrl": "http://127.0.0.1:\(stub.port)/v1"], "Enter an API key."),
+            (["apiKey": "form-key"], "Enter the endpoint address."),
+            (["apiKey": "form-key", "baseUrl": "ftp://example.com"], "Enter a valid HTTP or HTTPS address."),
+        ] {
+            do {
+                _ = try await AccountDesk.discoveryCredentials(values, for: provider)
+                Issue.record("discovery accepted \(values)")
+            } catch let error as ApelinError {
+                #expect(error.message == expected, "\(values) said \(error.message)")
+            }
+        }
+    }
+
+    @Test
+    func `a relay key alone is enough to ask for the catalogue`() async throws {
+        let stub = try await ModelListStub(status: 200, body: #"{"data":[{"id":"relay-model"}]}"#)
+        defer { stub.stop() }
+        let provider = AgentProvider.openAICompatibleEndpoint(8)
+        let relay = String(decoding: try JSONEncoder().encode([
+            AgentRelayAccount(id: "r1", name: "Primary", apiKey: "relay-key"),
+        ]), as: UTF8.self)
+        let listed = try await AccountDesk(store: DeliveredCredentialSource()).models(
+            for: provider,
+            candidateValues: [
+                "baseUrl": "http://127.0.0.1:\(stub.port)/v1",
+                "relayAccounts": relay,
+            ],
+            limitsFor: [],
+        )
+        #expect(listed.models == ["relay-model"])
+        #expect(stub.requests.first?.hasPrefix("GET /v1/models") == true)
+    }
+
+    @Test
     func `unsaved form values reach the worker without touching stored credentials`() async throws {
         let stub = try await ModelListStub(status: 200, body: #"{"data":[{"id":"form-only-model"}]}"#)
         defer { stub.stop() }

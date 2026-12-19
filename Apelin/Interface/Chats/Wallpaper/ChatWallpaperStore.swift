@@ -43,6 +43,21 @@ final class ChatWallpaperStore {
         var baseStyle: BaseStyle = .native
         var inputFollowsWallpaper = true
         var topFollowsWallpaper = true
+        /// One image behind every page: chats, the sidebar and settings.
+        var appliesToWholeApp = false
+
+        init() {}
+
+        /// Older settings files predate whole-app wallpapers, so each key falls back.
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let defaults = Self()
+            opacity = try container.decodeIfPresent(Double.self, forKey: .opacity) ?? defaults.opacity
+            baseStyle = try container.decodeIfPresent(BaseStyle.self, forKey: .baseStyle) ?? defaults.baseStyle
+            inputFollowsWallpaper = try container.decodeIfPresent(Bool.self, forKey: .inputFollowsWallpaper) ?? defaults.inputFollowsWallpaper
+            topFollowsWallpaper = try container.decodeIfPresent(Bool.self, forKey: .topFollowsWallpaper) ?? defaults.topFollowsWallpaper
+            appliesToWholeApp = try container.decodeIfPresent(Bool.self, forKey: .appliesToWholeApp) ?? defaults.appliesToWholeApp
+        }
     }
 
     private let fileManager: FileManager
@@ -80,6 +95,12 @@ final class ChatWallpaperStore {
     var topFollowsWallpaper: Bool {
         get { stateLock.synchronized { settings.topFollowsWallpaper } }
         set { mutateSettings { $0.topFollowsWallpaper = newValue } }
+    }
+
+    /// Shows the image behind every page of the app, not only the chat.
+    var appliesToWholeApp: Bool {
+        get { stateLock.synchronized { settings.appliesToWholeApp } }
+        set { mutateSettings { $0.appliesToWholeApp = newValue } }
     }
 
     var hasWallpaper: Bool {

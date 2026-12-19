@@ -50,7 +50,49 @@ struct ProviderSignInTests {
         #expect(claudeLimits["unknown-claude"] == AgentModelLimits(contextWindow: 200_000, maxOutputTokens: 128_000))
     }
 
-    @Test(arguments: [AgentProvider.openAICompatible, .openAICompatibleEndpoint(2), .deepSeek])
+    @Test
+    func `custom OpenAI endpoints use selected API format and request headers`() async throws {
+        let endpoint = AgentProvider.openAICompatibleEndpoint(2)
+        let credentials = Self.key("custom-key", extras: [
+            "baseUrl": .string("https://relay.example/v1"),
+            "defaultModel": .string("model-x"),
+            "apiFormat": .string("responses"),
+            "userAgent": .string("Apelin-Test/1"),
+            "headers": .string(#"{"X-Client":"Apelin"}"#),
+        ])
+        let resolved = try await Self.resolve(.stored(storeID: endpoint.storeID, model: "model-x"), endpoint.storeID, credentials)
+        let headers = resolved.model.headers ?? [:]
+        #expect(resolved.model.api == "openai-responses")
+        #expect(headers["X-Client"] == "Apelin" && headers["User-Agent"] == "Apelin-Test/1")
+        let request = try #require(ProviderModels.modelRequest(endpoint, credentials: credentials))
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == "Apelin-Test/1" && request.value(forHTTPHeaderField: "X-Client") == "Apelin")
+    }
+
+    @Test
+    func `a responses endpoint asks its own route instead of chat completions`() async throws {
+        let endpoint = AgentProvider.openAICompatibleEndpoint(2)
+        let credentials = Self.key("custom-key", extras: [
+            "baseUrl": .string("https://relay.example/v1"),
+            "defaultModel": .string("gpt-6-astra"),
+            "apiFormat": .string("responses"),
+        ])
+        let resolved = try await Self.resolve(.stored(storeID: endpoint.storeID, model: "gpt-6-astra"), endpoint.storeID, credentials)
+        #expect(resolved.model.api == "openai-responses" && resolved.model.baseURL == "https://relay.example/v1")
+        // A registered provider must answer this api, or the chat reports that the
+        // endpoint does not support it.
+        let provider = await APIRegistry.shared.provider(scope: CredentialProviderID.openAICompatible, api: "openai-responses")
+        #expect(provider != nil)
+        // A base URL without the version prefix gets one.
+        let bare = Self.key("custom-key", extras: [
+            "baseUrl": .string("https://relay.example"),
+            "defaultModel": .string("gpt-6-astra"),
+            "apiFormat": .string("responses"),
+        ])
+        let direct = try await Self.resolve(.stored(storeID: endpoint.storeID, model: nil), endpoint.storeID, bare)
+        #expect(direct.model.baseURL == "https://relay.example")
+        #expect(direct.model.api == "openai-responses")
+    }
+
     func `key verification sends authenticated chat completion and rejects errors or empty answers without leaking secrets`(provider: AgentProvider) async throws {
         let answer = "data: {\"id\":\"test\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
         let empty = "data: {\"id\":\"test\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"

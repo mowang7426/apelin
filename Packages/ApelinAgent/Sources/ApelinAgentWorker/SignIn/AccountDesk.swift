@@ -49,11 +49,22 @@ actor AccountDesk {
                 // An undecodable item stays marked signed in so Sign Out can remove it.
                 if account.signedIn, let credentials = try? await store.credentials(for: provider.storeID) {
                     account.account = Self.accountLabel(provider, credentials)
+                    account.displayName = Self.extra("displayName", in: credentials)
+                    account.group = Self.extra("group", in: credentials)
+                    account.color = Self.extra("color", in: credentials)
+                    account.apiFormat = Self.extra("apiFormat", in: credentials)
                     account.expiresAt = Self.lapses(credentials)
                     account.models = ProviderModels.list(provider, credentials: credentials)
                     account.reasoningEfforts = ProviderModels.reasoningEfforts(provider, credentials: credentials)
                     account.serviceTiers = ProviderModels.serviceTiers(provider, credentials: credentials)
                     account.usesAPIKey = ProviderModels.usesAPIKey(provider, credentials: credentials) ? true : nil
+                    if provider.kind == .openAICompatible {
+                        account.balanceEnabled = Self.extra("balanceEnabled", in: credentials).map { $0 != "0" }
+                        account.balanceProtocol = Self.extra("balanceProtocol", in: credentials)
+                        account.refreshMinutes = Self.extra("refreshMinutes", in: credentials).flatMap { Int($0) }
+                        account.warnThreshold = Self.extra("warnThreshold", in: credentials)
+                        account.relayAccounts = Self.relayAccounts(in: credentials)
+                    }
                 }
                 accounts.append(account)
             }
@@ -109,11 +120,32 @@ actor AccountDesk {
                 values[field.field.rawValue] = value
             }
         }
+        if CredentialProviderID.isOpenAICompatible(provider.storeID) {
+            for field in ["apiFormat", "userAgent", "headers", "balanceEnabled", "balanceProtocol", "refreshMinutes", "warnThreshold"] {
+                if case let .string(value)? = credentials.extras[field], !value.isEmpty { values[field] = value }
+            }
+            if let stored = Self.relayAccounts(in: credentials) {
+                values[AgentSignInField.relayAccounts.rawValue] = (try? JSONEncoder().encode(stored))
+                    .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+            }
+        }
         return AgentAPIConfigurationResponse(values: values)
     }
 
     /// Credentials stay in the worker. Unsupported providers do not even read the store.
     func balance(for provider: AgentProvider, fetch: ProviderBalance.Fetch = ProviderBalance.fetch) async -> AgentBalanceResponse {
+        if provider.kind == .openAICompatible {
+            do {
+                guard let credentials = try await store.credentials(for: provider.storeID) else {
+                    return AgentBalanceResponse(provider: provider, status: .notSignedIn)
+                }
+                let base = Self.extra(AgentSignInField.baseURL.rawValue, in: credentials) ?? ""
+                let hint = Self.extra(AgentSignInField.balanceProtocol.rawValue, in: credentials)
+                return await ProviderBalance.query(provider: provider, base: base, key: credentials.access, protocolHint: hint, fetch: fetch)
+            } catch {
+                return AgentBalanceResponse(provider: provider, status: .unavailable, message: "Unable to read the saved account. Sign in again and retry.")
+            }
+        }
         guard ProviderBalance.endpoint(provider) != nil else {
             return AgentBalanceResponse(provider: provider, status: .unsupported, message: "No verified official balance API is supported for this provider.")
         }
@@ -132,7 +164,120 @@ actor AccountDesk {
         catch { throw ApelinError(.internal, "Unable to remove the saved sign-in: \(error.localizedDescription). Try again.") }
     }
 
-    static func accountLabel(_ provider: AgentProvider, _ credentials: OAuthCredentials) -> String? {
+    /// Probes proposed endpoint values without saving them. Uses the first enabled relay key,
+    /// then the primary key, and reports only a local verdict.
+    func connectionTest(_ request: AgentConnectionTestRequest) async -> AgentConnectionTestResponse {
+        let provider = request.provider
+        guard provider.kind == .openAICompatible else {
+            return AgentConnectionTestResponse(succeeded: false, message: "Connection tests are available for OpenAI-compatible endpoints.")
+        }
+        var values: [AgentSignInField: String] = [:]
+        for (key, value) in request.values {
+            if let field = AgentSignInField(rawValue: key) { values[field] = value }
+        }
+        var keys: [String] = []
+        if let raw = values[.relayAccounts], let data = raw.data(using: .utf8),
+           let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data) {
+            keys += rows.filter(\.enabled).compactMap { $0.apiKey.flatMap { Self.isValidKey($0) ? $0 : nil } }
+        }
+        let submitted = (values[.apiKey] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if Self.isValidKey(submitted) { keys.append(submitted) }
+        if keys.isEmpty, let stored = try? await store.credentials(for: provider.storeID) {
+            keys.append(stored.access)
+        }
+        guard let base = values[.baseURL]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !base.isEmpty, let parts = URLComponents(string: base), parts.host?.isEmpty == false,
+              ["https", "http"].contains(parts.scheme?.lowercased() ?? ""),
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil else {
+            return AgentConnectionTestResponse(succeeded: false, message: "Enter a valid HTTP or HTTPS address.")
+        }
+        guard let key = keys.first else {
+            return AgentConnectionTestResponse(succeeded: false, message: "Enter an API key before testing this endpoint.")
+        }
+        let model = (values[.defaultModel] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let format = values[.apiFormat] == "responses" ? "responses" : "chat-completions"
+        guard let endpoints = Self.connectionEndpoints(baseURL: base, format: format) else {
+            return AgentConnectionTestResponse(succeeded: false, message: "Enter a valid HTTP or HTTPS address.")
+        }
+        let started = Date()
+        let alternateFormat = format == "responses" ? "chat-completions" : "responses"
+        let alternate = Self.connectionEndpoints(baseURL: base, format: alternateFormat).map {
+            (format: alternateFormat, endpoint: $0.completion)
+        }
+        let result = await ProviderConnectionTest.probe(
+            endpoint: endpoints.completion, modelsEndpoint: endpoints.models, key: key,
+            model: model.isEmpty ? nil : model,
+            format: format, headers: values[.headers], userAgent: values[.userAgent],
+            alternate: alternate,
+        )
+        var response = result
+        response.latencyMilliseconds = Int(Date().timeIntervalSince(started) * 1000)
+        return response
+    }
+
+    static func connectionEndpoints(baseURL: String, format: String) -> (completion: URL, models: URL)? {
+        guard var components = URLComponents(string: baseURL),
+              let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              components.host?.isEmpty == false, components.user == nil, components.password == nil,
+              components.query == nil, components.fragment == nil else { return nil }
+        let route = format == "responses" ? "responses" : "chat/completions"
+        var prefix = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        // Accept either a base URL (`https://host` or `/v1`) or a full endpoint URL.
+        for suffix in ["chat/completions", "responses"] where prefix == suffix || prefix.hasSuffix("/" + suffix) {
+            prefix = String(prefix.dropLast(suffix.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            break
+        }
+        if prefix.isEmpty { prefix = "v1" }
+        components.path = "/" + prefix + "/" + route
+        var models = components
+        models.path = "/" + prefix + "/models"
+        guard let completionURL = components.url, let modelsURL = models.url else { return nil }
+        return (completionURL, modelsURL)
+    }
+
+    private static func extra(_ key: String, in credentials: OAuthCredentials) -> String? {
+        guard case let .string(value)? = credentials.extras[key], !value.isEmpty else { return nil }
+        return value
+    }
+
+    /// Stored relay account names and states only; keys never leave the worker.
+    private static func relayAccounts(in credentials: OAuthCredentials) -> [AgentRelayAccount]? {
+        guard case let .string(raw)? = credentials.extras[AgentSignInField.relayAccounts.rawValue],
+              let data = raw.data(using: .utf8),
+              let stored = try? JSONDecoder().decode([StoredRelayAccount].self, from: data), !stored.isEmpty else { return nil }
+        return Array(stored.prefix(64)).map { AgentRelayAccount(id: $0.id, name: $0.name, enabled: $0.enabled) }
+    }
+
+    struct StoredRelayAccount: Codable, Sendable, Equatable {
+        var id: String
+        var name: String
+        var enabled: Bool
+        var apiKey: String
+    }
+
+    /// Merges submitted relay rows with the keys already on disk, matching by id.
+    static func mergedRelayAccounts(_ submitted: [AgentRelayAccount], existing: [StoredRelayAccount]) -> [StoredRelayAccount]? {
+        guard submitted.count <= 64 else { return nil }
+        let byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        var seen = Set<String>()
+        var merged: [StoredRelayAccount] = []
+        for row in submitted {
+            let id = row.id.isEmpty ? UUID().uuidString : row.id
+            guard !seen.contains(id), id.count <= 64, row.name.count <= 64 else { return nil }
+            let key = (row.apiKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !key.isEmpty {
+                guard key.count <= 4096, !key.unicodeScalars.contains(where: isSpaceOrControl) else { return nil }
+            }
+            let resolved = key.isEmpty ? byID[id]?.apiKey : key
+            guard let resolved, !resolved.isEmpty else { return nil }
+            seen.insert(id)
+            merged.append(StoredRelayAccount(id: id, name: row.name, enabled: row.enabled, apiKey: resolved))
+        }
+        guard merged.isEmpty || merged.contains(where: \.enabled) else { return nil }
+        return merged
+    }
+
+    private static func accountLabel(_ provider: AgentProvider, _ credentials: OAuthCredentials) -> String? {
         if case let .string(base)? = credentials.extras[AgentSignInField.baseURL.rawValue], let host = URLComponents(string: base)?.host {
             return host
         }
@@ -194,11 +339,83 @@ actor AccountDesk {
         }
     }
 
-    func models(for provider: AgentProvider, limitsFor asked: [String] = []) async throws -> AgentModelListResponse {
-        guard let credentials = try await store.credentials(for: provider.storeID) else { throw ApelinError(.notFound, "Sign in to the provider first.") }
+    func models(
+        for provider: AgentProvider, candidateValues: [String: String]? = nil, limitsFor asked: [String] = []
+    ) async throws -> AgentModelListResponse {
+        let credentials: OAuthCredentials
+        if let candidateValues {
+            credentials = try Self.discoveryCredentials(candidateValues, for: provider)
+        } else {
+            guard let stored = try await store.credentials(for: provider.storeID) else {
+                throw ApelinError(.notFound, "Sign in to the provider first.")
+            }
+            credentials = stored
+        }
         let models = try await ProviderModels.fetch(provider, credentials: credentials)
         guard ProviderModels.usesAPIKey(provider, credentials: credentials) else { return AgentModelListResponse(models: models) }
         return await AgentModelListResponse(models: models, limits: ProviderModels.automaticLimits(provider, credentials: credentials, models: models + asked.prefix(AgentModelListRequest.maximumLimitsAsked)))
+    }
+
+    /// Keeps only what a model-list request actually needs, so presentation fields
+    /// (name, colour, group, balance settings) can never block discovery.
+    static func discoveryCredentials(_ values: [String: String], for provider: AgentProvider) throws -> OAuthCredentials {
+        var submitted: [AgentSignInField: String] = [:]
+        for (key, value) in values {
+            guard let field = AgentSignInField(rawValue: key) else {
+                throw ApelinError(.badRequest, "\(key) is not a sign-in field")
+            }
+            submitted[field] = value
+        }
+        func trimmed(_ field: AgentSignInField) -> String {
+            (submitted[field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        let key = trimmed(.apiKey)
+        if key.isEmpty, provider.kind == .openAICompatible,
+           let raw = submitted[.relayAccounts], let data = raw.data(using: .utf8),
+           let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data),
+           let relayed = rows.first(where: { $0.enabled && isValidKey(($0.apiKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) }) {
+            // A relay list is enough to ask the endpoint for its catalogue.
+            return try discoveryCredentials(
+                values.filter { $0.key != AgentSignInField.relayAccounts.rawValue }
+                    .merging([AgentSignInField.apiKey.rawValue: relayed.apiKey ?? ""]) { _, new in new },
+                for: provider,
+            )
+        }
+        guard !key.isEmpty else { throw ApelinError(.badRequest, missing(.apiKey)) }
+        guard isValidKey(key) else { throw ApelinError(.badRequest, "Enter a valid API key without spaces or line breaks.") }
+
+        let address = trimmed(.baseURL)
+        guard !address.isEmpty else { throw ApelinError(.badRequest, missing(.baseURL)) }
+        guard address.count <= 2048, let parts = URLComponents(string: address), let scheme = parts.scheme?.lowercased(),
+              scheme == "https" || scheme == "http", parts.host?.isEmpty == false,
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil
+        else { throw ApelinError(.badRequest, "Enter a valid HTTP or HTTPS address.") }
+
+        var credentials = OAuthCredentials(access: key, refresh: "", expires: .max)
+        credentials.extras[AgentSignInField.baseURL.rawValue] = .string(address)
+        let format = trimmed(.apiFormat)
+        if !format.isEmpty {
+            guard ["chat-completions", "responses"].contains(format) else {
+                throw ApelinError(.badRequest, "Choose Chat Completions or Responses API.")
+            }
+            credentials.extras[AgentSignInField.apiFormat.rawValue] = .string(format)
+        }
+        let userAgent = trimmed(.userAgent)
+        if !userAgent.isEmpty {
+            guard userAgent.count <= 256, !userAgent.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
+                throw ApelinError(.badRequest, "Enter a valid User-Agent.")
+            }
+            credentials.extras[AgentSignInField.userAgent.rawValue] = .string(userAgent)
+        }
+        let headers = trimmed(.headers)
+        if !headers.isEmpty {
+            guard headers.utf8.count <= 16_384, validHeaders(headers) else {
+                throw ApelinError(.badRequest, "Enter request headers as a JSON object of string values.")
+            }
+            credentials.extras[AgentSignInField.headers.rawValue] = .string(headers)
+        }
+        return credentials
     }
 
     func activateModels(_ request: AgentModelActivateRequest, taskID: TaskID, reporter: SignInReporter) async throws {
@@ -250,16 +467,50 @@ actor AccountDesk {
 
     /// Validates submitted key fields without echoing user input in errors.
     static func validated(_ values: [AgentSignInField: String], for provider: AgentProvider, requiresDefaultModel: Bool = true) throws -> [AgentSignInField: String] {
-        let fields = provider.keyFields
+        var values = values
+        if let raw = values.removeValue(forKey: .relayAccounts) {
+            guard provider.kind == .openAICompatible else { throw ApelinError(.badRequest, "\(provider.rawValue) has no relay accounts") }
+            guard let data = raw.data(using: .utf8),
+                  let rows = try? JSONDecoder().decode([AgentRelayAccount].self, from: data),
+                  rows.count <= 64, rows.isEmpty || rows.contains(where: \.enabled) else {
+                throw ApelinError(.badRequest, "Invalid relay account configuration. Saved accounts have not been changed.")
+            }
+            guard rows.allSatisfy({ !$0.name.isEmpty && $0.name.count <= 64 && $0.name.unicodeScalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) } }) else {
+                throw ApelinError(.badRequest, "Enter an account name and a valid API key.")
+            }
+            guard rows.allSatisfy({ ($0.apiKey ?? "").isEmpty || Self.isValidKey($0.apiKey ?? "") }) else {
+                throw ApelinError(.badRequest, "Enter an account name and a valid API key.")
+            }
+            values[.relayAccounts] = raw
+        }
+        var fields = provider.keyFields
+        if provider.kind == .openAICompatible {
+            for extra in [AgentSignInField.relayAccounts, .balanceEnabled, .balanceProtocol, .refreshMinutes, .warnThreshold]
+            where !fields.contains(where: { $0.field == extra }) {
+                fields.append(KeyField(field: extra, required: false, defaultValue: nil, placeholder: nil))
+            }
+        }
         for field in values.keys where !fields.contains(where: { $0.field == field }) {
             throw ApelinError(.badRequest, "\(provider.rawValue) does not ask for \(field.rawValue)")
         }
         var accepted: [AgentSignInField: String] = [:]
         for field in fields {
-            let value = (values[field.field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            var value = (values[field.field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if value.isEmpty {
-                if field.required, field.field != .defaultModel || requiresDefaultModel {
-                    throw ApelinError(.badRequest, Self.missing(field.field))
+                // Presentation rows (a name, a colour, a group, a format switch) can be
+                // hidden by the editor that sends this form, so a blank one is defaulted
+                // here instead of refusing a configuration the user could not complete.
+                switch field.field {
+                case .apiFormat:
+                    accepted[field.field] = "chat-completions"
+                case .color:
+                    accepted[field.field] = "blue"
+                case .displayName, .group, .userAgent, .headers:
+                    break
+                default:
+                    if field.required, field.field != .defaultModel || requiresDefaultModel {
+                        throw ApelinError(.badRequest, Self.missing(field.field))
+                    }
                 }
                 continue
             }
@@ -272,10 +523,42 @@ actor AccountDesk {
                 else { throw ApelinError(.badRequest, "Enter a valid HTTP or HTTPS address.") }
             case .defaultModel:
                 guard value.count <= 256, !value.unicodeScalars.contains(where: Self.isSpaceOrControl) else { throw ApelinError(.badRequest, "Enter a valid model ID without spaces or line breaks.") }
+            case .displayName:
+                // A name is a label, so it is cleaned and shortened instead of refused;
+                // an unreadable one is dropped so the host can stand in for it.
+                value = Self.cleanedLabel(value)
+                if value.isEmpty { continue }
+            case .apiFormat:
+                guard ["chat-completions", "responses"].contains(value) else { throw ApelinError(.badRequest, "Choose Chat Completions or Responses API.") }
+            case .userAgent:
+                guard value.count <= 256, !value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { throw ApelinError(.badRequest, "Enter a valid User-Agent.") }
+            case .headers:
+                guard value.utf8.count <= 16_384, Self.validHeaders(value) else { throw ApelinError(.badRequest, "Enter request headers as a JSON object of string values.") }
+            case .group:
+                value = Self.cleanedLabel(value)
+                if value.isEmpty { continue }
+            case .color:
+                guard ["blue", "orange", "green", "purple", "gray"].contains(value) else { throw ApelinError(.badRequest, "Choose one of the available provider colors.") }
+            case .balanceEnabled:
+                guard value == "0" || value == "1" else { throw ApelinError(.badRequest, "Choose whether to query this endpoint's balance.") }
+            case .balanceProtocol:
+                guard ["auto", "new-api", "one-api", "openrouter", "deepseek"].contains(value) else { throw ApelinError(.badRequest, "Choose a balance protocol.") }
+            case .refreshMinutes:
+                guard let minutes = Int(value), [5, 15, 30, 60].contains(minutes) else { throw ApelinError(.badRequest, "Choose a refresh interval between 5 minutes and 1 hour.") }
+            case .warnThreshold:
+                guard value.count <= 16, let number = Double(value), number >= 0 else { throw ApelinError(.badRequest, "Enter a warning threshold as a number.") }
+            case .relayAccounts:
+                accepted[field.field] = value
             case .callbackURL:
                 throw ApelinError(.badRequest, "\(provider.rawValue) does not ask for \(field.field.rawValue)")
             }
             accepted[field.field] = value
+        }
+        // A custom endpoint without a name still has to be listed somewhere, so it is
+        // named after its host instead of failing a save the editor could not complete.
+        if provider.kind == .openAICompatible, (accepted[.displayName] ?? "").isEmpty,
+           let host = accepted[.baseURL].flatMap({ URLComponents(string: $0)?.host }), !host.isEmpty {
+            accepted[.displayName] = String(host.prefix(64))
         }
         return accepted
     }
@@ -286,17 +569,47 @@ actor AccountDesk {
         case .baseURL: "Enter the endpoint address."
         case .defaultModel: "Enter a model ID."
         case .callbackURL: "Paste the address the browser opened."
+        case .displayName: "Enter a provider name."
+        case .apiFormat: "Choose an API format."
+        case .userAgent: "Enter a User-Agent."
+        case .headers: "Enter request headers as a JSON object."
+        case .group: "Enter a provider group."
+        case .color: "Choose a provider color."
+        case .balanceEnabled: "Choose whether to query this endpoint's balance."
+        case .balanceProtocol: "Choose a balance protocol."
+        case .refreshMinutes: "Choose a refresh interval."
+        case .warnThreshold: "Enter a warning threshold."
+        case .relayAccounts: "Enter an account name and a valid API key."
         }
+    }
+
+    static func isValidKey(_ value: String) -> Bool {
+        !value.isEmpty && value.count <= 4096 && !value.unicodeScalars.contains(where: isSpaceOrControl)
+    }
+
+    /// A label without control characters, on one line and no longer than a list shows.
+    static func cleanedLabel(_ raw: String) -> String {
+        let scalars = raw.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : String($0) }.joined()
+        return String(scalars.prefix(64)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func isSpaceOrControl(_ scalar: Unicode.Scalar) -> Bool {
         CharacterSet.whitespacesAndNewlines.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
     }
 
+    private static func validHeaders(_ raw: String) -> Bool {
+        guard let data = raw.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data),
+              let values = object as? [String: String], values.count <= 64 else { return false }
+        return values.allSatisfy { key, value in
+            !key.isEmpty && key.count <= 128 && key.rangeOfCharacter(from: CharacterSet(charactersIn: ":\r\n")) == nil
+                && value.count <= 2048 && !value.contains("\r") && !value.contains("\n")
+        }
+    }
+
     static func apiKeyCredentials(_ values: [AgentSignInField: String]) -> OAuthCredentials {
         var credentials = OAuthCredentials(access: values[.apiKey] ?? "", refresh: "", expires: .max)
-        for field in [AgentSignInField.baseURL, .defaultModel] {
-            if let value = values[field] {
+        for field in AgentSignInField.allCases where field != .apiKey && field != .callbackURL {
+            if let value = values[field], !value.isEmpty {
                 credentials.extras[field.rawValue] = .string(value)
             }
         }
@@ -316,6 +629,25 @@ actor AccountDesk {
             var signedIn = try await Deadline.within(.seconds(max(timeoutSeconds, 0))) { [self] in try await credentials(for: run, options: options, reporter: reporter) }
             if run.provider == .openRouter, run.method == .apiKey {
                 signedIn.extras[ProviderModels.signInMethodExtra] = .string(run.method.rawValue)
+            }
+            if run.provider.kind == .openAICompatible, let raw = Self.extra(AgentSignInField.relayAccounts.rawValue, in: signedIn) {
+                // persisted-read: what the form just submitted; an unreadable payload only adds no row
+                let submitted = (try? JSONDecoder().decode([AgentRelayAccount].self, from: Data(raw.utf8))) ?? []
+                let existing = (try? await store.credentials(for: run.provider.storeID))
+                    .flatMap { $0.extras[AgentSignInField.relayAccounts.rawValue] }
+                    .flatMap { value -> Data? in
+                        // A non-string extra is not a stored relay list.
+                        if case let .string(text) = value { return Data(text.utf8) }
+                        return nil
+                    }
+                    // persisted-read: the stored list is merged key by key, so a bad entry keeps its saved key
+                    .flatMap { try? JSONDecoder().decode([StoredRelayAccount].self, from: $0) } ?? []
+                guard let merged = Self.mergedRelayAccounts(submitted, existing: existing) else {
+                    throw ApelinError(.badRequest, "Invalid relay account configuration. Saved accounts have not been changed.")
+                }
+                signedIn.extras[AgentSignInField.relayAccounts.rawValue] = .string(
+                    (try? JSONEncoder().encode(merged)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]",
+                )
             }
             try Task.checkCancellation()
             do { try await store.store(signedIn, for: run.provider.storeID) }

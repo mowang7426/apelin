@@ -5,6 +5,8 @@ import UIKit
 
 final class ModelActivationController: FormTableController, UISearchResultsUpdating {
     private let account: AgentAccount
+    /// Values submitted by the editor, kept only for this discovery request.
+    private let candidateValues: [AgentSignInField: String]?
     @objc private dynamic var selected, custom, hidden: Set<String>
     @objc private dynamic var models: [String]
     @objc private dynamic var query = ""
@@ -16,8 +18,9 @@ final class ModelActivationController: FormTableController, UISearchResultsUpdat
         account.isAPIKeyAccount
     }
 
-    init(account: AgentAccount) {
+    init(account: AgentAccount, candidateValues: [AgentSignInField: String]? = nil) {
         self.account = account
+        self.candidateValues = candidateValues
         let available = account.models ?? []
         let enabled = EnabledModels.ids(for: account.provider)
         custom = Set(EnabledModels.customIDs(for: account.provider))
@@ -49,7 +52,11 @@ final class ModelActivationController: FormTableController, UISearchResultsUpdat
             guard let self else { return }
             do {
                 let fetched = try await TaskRunner.runProviderProgress(title: "Fetching Models", from: self) {
-                    try await ApelinService.app.agentModelList(provider: self.account.provider, limitsFor: self.custom.union(self.selected).sorted())
+                    try await ApelinService.app.agentModelList(
+                        provider: self.account.provider,
+                        candidateValues: self.candidateValues,
+                        limitsFor: self.custom.union(self.selected).sorted(),
+                    )
                 }
                 automaticLimits = fetched.limits ?? [:]
                 models = Array(Set(fetched.models).union(custom).union(selected).subtracting(hidden)).sorted()

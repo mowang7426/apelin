@@ -35,7 +35,11 @@ extension AgentProvider {
     }
 
     var displayName: String {
-        displayInfo.name
+        if kind == .openAICompatible,
+           let custom = UserDefaults.standard.string(forKey: "modelProvider.displayName.\(rawValue)"), !custom.isEmpty {
+            return custom
+        }
+        return displayInfo.name
     }
 
     var icon: UIImage? {
@@ -64,6 +68,17 @@ extension AgentSignInField {
         case .baseURL: String(localized: "Base URL")
         case .defaultModel: String(localized: "Model")
         case .callbackURL: String(localized: "Redirect Address")
+        case .displayName: String(localized: "Name")
+        case .apiFormat: String(localized: "API Format")
+        case .userAgent: String(localized: "User-Agent")
+        case .headers: String(localized: "Request Headers")
+        case .group: String(localized: "Group")
+        case .color: String(localized: "Color")
+        case .balanceEnabled: String(localized: "Enabled")
+        case .balanceProtocol: String(localized: "Protocol")
+        case .refreshMinutes: String(localized: "Refresh")
+        case .warnThreshold: String(localized: "Warning Threshold")
+        case .relayAccounts: String(localized: "Accounts & API Groups")
         }
     }
 }

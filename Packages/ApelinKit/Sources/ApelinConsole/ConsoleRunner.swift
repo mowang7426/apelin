@@ -169,6 +169,7 @@ public actor ConsoleRunner {
     private static func deniedReason(operation: AppOperation, request: JSONValue) -> String? {
         switch operation {
         case .agentAPIConfiguration: "API configuration is available only in the provider editing form."
+        case .agentConnectionTest: "A connection test runs only in the provider editing form."
         case .gitCredentialSet: "A git credential is saved only in Settings ▸ Git."
         case .devicePasscodeSave: "The device passcode is saved and tested only in Apelin's Settings."
         case .feedbackStar: "Apelin is starred only from the app, when the reader taps Star Now."

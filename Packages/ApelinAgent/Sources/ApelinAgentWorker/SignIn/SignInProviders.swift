@@ -89,7 +89,17 @@ enum SignInKeyForms {
         Form(provider: .openCodeGo, fields: [KeyField(field: .apiKey, required: true, placeholder: "oc_sk_…"), KeyField(field: .defaultModel, required: false, placeholder: "glm-5.3")]),
         Form(provider: .openCodeZen, fields: [KeyField(field: .apiKey, required: true, placeholder: "oc_sk_…"), KeyField(field: .defaultModel, required: false, placeholder: "claude-sonnet-5")]),
         Form(provider: .openRouter, fields: [KeyField(field: .apiKey, required: true, placeholder: "sk-or-v1-…"), KeyField(field: .defaultModel, required: false, placeholder: "anthropic/claude-sonnet-5")]),
-        Form(provider: .openAICompatible, fields: [KeyField(field: .apiKey, required: true), KeyField(field: .baseURL, required: true, placeholder: "https://…"), KeyField(field: .defaultModel, required: true)]),
+        Form(provider: .openAICompatible, fields: [
+            KeyField(field: .displayName, required: true, placeholder: "例如：星驰"),
+            KeyField(field: .color, required: true, defaultValue: "blue"),
+            KeyField(field: .group, required: false, placeholder: "例如：中转站"),
+            KeyField(field: .apiFormat, required: true, defaultValue: "chat-completions"),
+            KeyField(field: .apiKey, required: true),
+            KeyField(field: .baseURL, required: true, placeholder: "https://…"),
+            KeyField(field: .defaultModel, required: true),
+            KeyField(field: .userAgent, required: false, placeholder: "Apelin/0.4.25"),
+            KeyField(field: .headers, required: false, placeholder: "{\"X-Client\":\"Apelin\"}"),
+        ]),
     ]
 
     static func fields(for provider: AgentProvider) -> [KeyField]? {

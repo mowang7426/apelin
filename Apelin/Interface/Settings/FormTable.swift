@@ -350,12 +350,91 @@ class FormTableController: TableController {
         formList.dataSource
     }
 
+    /// Whether this page shows the app-wide wallpaper behind its rows.
+    var usesPageWallpaper: Bool { true }
+    private var pageWallpaper: ChatWallpaperView?
+
     init() {
         super.init(style: .insetGrouped)
     }
 
     @available(*, unavailable) required init?(coder _: NSCoder) {
         fatalError("Use init()")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        installPageWallpaper()
+    }
+
+    /// Puts the shared image behind the grouped table and lets the rows float on
+    /// it. The table still scrolls as before; only its backgrounds turn clear.
+    private func installPageWallpaper() {
+        guard usesPageWallpaper, pageWallpaper == nil else { return }
+        view.backgroundColor = .systemGroupedBackground
+        let wallpaper = ChatWallpaperView(surface: .page)
+        view.insertSubview(wallpaper, at: 0)
+        wallpaper.snp.makeConstraints { $0.edges.equalToSuperview() }
+        pageWallpaper = wallpaper
+        applyTableBackground()
+        NotificationCenter.default.addObserver(self, selector: #selector(pageWallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
+    }
+
+    @objc private dynamic func pageWallpaperChanged() {
+        applyTableBackground()
+        for cell in tableView.visibleCells {
+            cell.setNeedsUpdateConfiguration()
+        }
+    }
+
+    private func applyTableBackground() {
+        let transparent = ChatWallpaperStore.shared.appliesToWholeApp && ChatWallpaperStore.shared.hasWallpaper
+        let background: UIColor = transparent ? .clear : (pageWallpaper == nil ? .systemGroupedBackground : ChatWallpaperStore.shared.baseColor)
+        view.backgroundColor = background
+        tableView.backgroundColor = background
+        tableView.backgroundView?.backgroundColor = background
+        applyNavigationBackground(transparent: transparent)
+        // Grouped cells paint an opaque fill; soften it so the image shows through.
+        applyTranslucentCellBackgrounds(transparent)
+    }
+
+    /// A whole-app wallpaper reaches behind the bar too, so the sheet header stops painting.
+    private func applyNavigationBackground(transparent: Bool) {
+        guard let navigationController else { return }
+        let appearance = (navigationController.navigationBar.standardAppearance.copy() as? UINavigationBarAppearance) ?? UINavigationBarAppearance()
+        if transparent {
+            appearance.configureWithTransparentBackground()
+            appearance.backgroundColor = .clear
+        } else {
+            appearance.configureWithDefaultBackground()
+        }
+        navigationController.navigationBar.standardAppearance = appearance
+        navigationController.navigationBar.scrollEdgeAppearance = appearance
+    }
+
+    private func applyTranslucentCellBackgrounds(_ transparent: Bool) {
+        let alpha: CGFloat = transparent ? 0.62 : 1
+        for case let cell as UITableViewCell in tableView.visibleCells {
+            guard cell.backgroundConfiguration != nil else { continue }
+            var configuration = (cell.backgroundConfiguration ?? UIBackgroundConfiguration.listGroupedCell())
+            configuration.backgroundColor = UIColor.secondarySystemGroupedBackground.withAlphaComponent(alpha)
+            cell.backgroundConfiguration = configuration
+        }
+    }
+
+    /// Rows are built lazily while scrolling, so each one gets the current tint too.
+    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        let transparent = ChatWallpaperStore.shared.appliesToWholeApp && ChatWallpaperStore.shared.hasWallpaper
+        guard cell.backgroundConfiguration != nil else { return }
+        var configuration = (cell.backgroundConfiguration ?? UIBackgroundConfiguration.listGroupedCell())
+        configuration.backgroundColor = UIColor.secondarySystemGroupedBackground
+            .withAlphaComponent(transparent ? 0.62 : 1)
+        cell.backgroundConfiguration = configuration
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        applyTableBackground()
     }
 
     override func viewDidLayoutSubviews() {

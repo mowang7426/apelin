@@ -17,6 +17,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
     private let topBlur = ChatTopBlurView()
     private let wallpaper = ChatWallpaperView(surface: .chat)
     private let dashboard = ChatDashboardView()
+    private let speechReader = ChatSpeechReader.shared
     private let latestMessageButton = UIButton(type: .system)
     @objc dynamic var onBalanceRequested: (() -> Void)?
     @objc private dynamic weak var tracePage: TraceController?
@@ -124,6 +125,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
         center.addObserver(self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(wallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
         center.addObserver(self, selector: #selector(contextBudgetChanged), name: ChatContextBudgetStore.thresholdDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(voiceReadingChanged), name: .chatVoiceReadingChanged, object: nil)
         updateModelSelection()
         dashboard.setModel(ComposerModelSelection.current)
         updateWallpaperSurface()
@@ -319,6 +321,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
     func use(_ chat: ChatSummary) {
         loadViewIfNeeded()
         let previous = self.chat
+        if previous?.id != chat.id { speechReader.stop() }
         self.chat = chat
         ConversationNotices.shared.withdraw(session: runtime.records[chat.id]?.sessionID)
         updateModelSelection()
@@ -361,6 +364,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
         titleView.setTitle(summary.displayTitle, animated: view.window != nil)
         let transcript = runtime.transcript(chat.id)
         dashboard.setContext(ChatDashboardContext(usedTokens: transcript.contextTokens, windowTokens: transcript.contextWindow, isEstimated: true))
+        speechReader.observe(chatID: chat.id, messages: transcript.messages, isWorking: summary.isWorking)
         if messages != transcript.messages {
             let items = transcript.messages
             let revealsCompaction = followedTurn == nil && distanceFromLatestMessage <= 2
@@ -553,7 +557,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                         return line
                     }
                     message = lines.isEmpty ? String(localized: "No balance details were returned.") : lines.joined(separator: "\n")
-                case .unsupported: message = String(localized: "Official balance lookup is supported for saved DeepSeek and OpenRouter API keys only.")
+                case .unsupported: message = String(localized: "Balance lookup needs a saved DeepSeek or OpenRouter API key, or an OpenAI-compatible endpoint that reports a balance.")
                 case .notSignedIn: message = String(localized: "Sign in to this provider first.")
                 case .permissionDenied: message = result.message ?? String(localized: "The provider denied access to balance information.")
                 case .rateLimited: message = String(localized: "The provider is rate limiting balance requests. Try again later.")
@@ -708,6 +712,10 @@ private extension ChatController {
     @objc dynamic func contextBudgetChanged() {
         // Threshold changes affect compaction policy, not the last usage event.
         // Keep the current dashboard value untouched.
+    }
+
+    @objc dynamic func voiceReadingChanged() {
+        if !ChatVoiceReadingStore.isEnabled { speechReader.stop() }
     }
 
     func updateWallpaperSurface() {

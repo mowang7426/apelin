@@ -9,7 +9,32 @@ struct ChatFailure: Hashable {
     init(message: String, reason: ApelinError.Reason?) {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         title = reason.flatMap(Self.title(for:)) ?? String(localized: "Something Went Wrong")
-        detail = reason.flatMap(Self.advice(for:)) ?? (trimmed.isEmpty ? reason.flatMap(Self.fallback(for:)) ?? "" : trimmed)
+        if let reason, let advice = Self.advice(for: reason) {
+            detail = advice
+        } else if let explained = Self.explained(trimmed) {
+            detail = explained
+        } else {
+            detail = trimmed.isEmpty ? reason.flatMap(Self.fallback(for:)) ?? "" : trimmed
+        }
+    }
+
+    /// Turns the JSON body a provider refused a request with into the one line it
+    /// contains, so a Responses-only endpoint does not fill the chat with raw JSON.
+    static func explained(_ message: String) -> String? {
+        guard message.hasPrefix("{"), message.utf8.count <= 8_192,
+              let data = message.data(using: .utf8),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        let body = (root["error"] as? [String: Any]) ?? root
+        guard let text = (body["message"] ?? body["error_description"] ?? body["detail"]) as? String else { return nil }
+        let line = text.split(whereSeparator: \.isNewline).first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
+        guard !line.isEmpty else { return nil }
+        // A body that names the API format is the endpoint refusing this route.
+        let code = (body["code"] as? String ?? "").lowercased()
+        if line.contains("Responses") || line.contains("Chat Completions") || code.contains("endpoint") || code.contains("wire_api") {
+            return String(localized: "This endpoint does not accept the selected API format. Choose the other format in the endpoint’s settings, or use an endpoint that supports it.")
+        }
+        return line.count > 400 ? String(line.prefix(400)) + "…" : line
     }
 
     static func title(for reason: ApelinError.Reason) -> String? {

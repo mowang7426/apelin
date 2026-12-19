@@ -5,8 +5,10 @@ public struct AgentBalanceRequest: OperationRequest {
     public typealias Response = AgentBalanceResponse
     public static let operation = AppOperation.agentBalance
     public var provider: AgentProvider
-    public init(provider: AgentProvider) {
-        self.provider = provider
+    /// Forces a refresh past the cached snapshot, when the app asks for one explicitly.
+    public var refresh: Bool?
+    public init(provider: AgentProvider, refresh: Bool? = nil) {
+        self.provider = provider; self.refresh = refresh
     }
 }
 
@@ -38,15 +40,17 @@ public struct AgentBalanceResponse: Codable, Sendable, Equatable {
     public var checkedAt: Date?
     /// Locally generated explanation only; upstream error bodies are never returned.
     public var message: String?
+    /// Which balance API answered, e.g. `new-api`, `one-api`, `openrouter`, `deepseek`.
+    public var source: String?
 
-    public init(provider: AgentProvider, status: AgentBalanceStatus, balances: [AgentBalanceAmount] = [], isAvailable: Bool? = nil, checkedAt: Date? = nil, message: String? = nil) {
+    public init(provider: AgentProvider, status: AgentBalanceStatus, balances: [AgentBalanceAmount] = [], isAvailable: Bool? = nil, checkedAt: Date? = nil, message: String? = nil, source: String? = nil) {
         self.provider = provider; self.status = status; self.balances = balances
-        self.isAvailable = isAvailable; self.checkedAt = checkedAt; self.message = message
+        self.isAvailable = isAvailable; self.checkedAt = checkedAt; self.message = message; self.source = source
     }
 }
 
 public extension ApelinService {
-    func agentBalance(provider: AgentProvider) async throws -> AgentBalanceResponse {
-        try await send(AgentBalanceRequest(provider: provider))
+    func agentBalance(provider: AgentProvider, refresh: Bool? = nil) async throws -> AgentBalanceResponse {
+        try await send(AgentBalanceRequest(provider: provider, refresh: refresh))
     }
 }

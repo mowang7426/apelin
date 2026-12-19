@@ -23,6 +23,8 @@ final class ProviderLoginController: LoginPageController {
     @objc(apelin_currentPage) private dynamic var currentPage: URL?
     private var shownStep: SignInProgress.Step?
     @objc private dynamic var keyForm: ProviderKeyFormController?
+    /// Kept only until the model picker performs its one-shot discovery request.
+    private var pendingModelDiscoveryValues: [AgentSignInField: String]?
 
     private let pasteButton = UIButton(configuration: .gray()).then {
         $0.configuration?.cornerStyle = .large
@@ -144,10 +146,10 @@ final class ProviderLoginController: LoginPageController {
         }
         view.endEditing(true)
         SPIndicator.present(title: isEditingConfiguration ? String(localized: "Configuration Updated") : String(localized: "Signed In"), preset: .done, haptic: .success)
-        chooseModels()
+        chooseModels(candidateValues: pendingModelDiscoveryValues)
     }
 
-    @objc private dynamic func chooseModels() {
+    private func chooseModels(candidateValues: [AgentSignInField: String]? = nil) {
         guard !submitting else { return }
         submitting = true
         updatePrimary()
@@ -159,7 +161,7 @@ final class ProviderLoginController: LoginPageController {
                 guard let account = accounts.first(where: { $0.provider == self.provider && $0.signedIn }),
                       let navigation = navigationController, navigation.presentingViewController != nil
                 else { return }
-                let page = ModelActivationController(account: account)
+                let page = ModelActivationController(account: account, candidateValues: candidateValues)
                 page.navigationItem.leftBarButtonItem = .closeButton { [weak navigation] in navigation?.dismiss(animated: true) }
                 navigation.isModalInPresentation = false
                 navigation.setViewControllers([page], animated: true)
@@ -218,8 +220,13 @@ final class ProviderLoginController: LoginPageController {
             autoOpen(page, copying: nil)
         case let .keys(keys):
             let form = ProviderKeyFormController(keys: keys, alternatives: methods.filter { $0 != method }, initialValues: savedValues)
-            form.onSubmit = { [weak self] in self?.send($0) }
+            form.configure(provider: provider)
+            form.onSubmit = { [weak self] values, saveWithoutVerification in self?.send(values, saveWithoutVerification: saveWithoutVerification) }
             form.onSwitchMethod = { [weak self] in self?.switchMethod(to: $0) }
+            form.onTestConnection = { [weak self, weak form] values, saving in self?.testConnection(values, form: form, savingOnSuccess: saving) }
+            if isEditingConfiguration, provider.kind == .openAICompatible {
+                form.onDelete = { [weak self] in self?.deleteCustomEndpoint() }
+            }
             addChild(form)
             view.addSubview(form.view)
             form.view.snp.makeConstraints {
@@ -342,8 +349,75 @@ final class ProviderLoginController: LoginPageController {
         }
     }
 
-    private func send(_ values: [AgentSignInField: String]) {
+    private func deleteCustomEndpoint() {
+        presentConfirmation(
+            title: "Delete Instance?",
+            message: "This removes the saved API key and endpoint configuration from this device.",
+            confirmTitle: "Delete", destructive: true,
+        ) { [weak self] in
+            guard let self else { return }
+            submitting = true
+            render()
+            Task { [weak self] in
+                guard let self else { return }
+                do {
+                    try await ApelinService.app.agentSignOut(provider: provider)
+                    EnabledModels.remove(for: provider)
+                    UserDefaults.standard.removeObject(forKey: "modelProvider.displayName.\(provider.rawValue)")
+                    onFinish?()
+                    dismiss(animated: true)
+                } catch {
+                    submitting = false
+                    render()
+                    presentNotice(title: "Unable to Delete", message: error.readableMessage)
+                }
+            }
+        }
+    }
+
+    /// Probing first keeps an unverified endpoint from being saved.
+    private func testConnection(_ values: [AgentSignInField: String], form: ProviderKeyFormController?, savingOnSuccess: Bool) {
+        guard !submitting else { return }
+        Task { [weak self, weak form] in
+            guard let self else { return }
+            let result: AgentConnectionTestResponse
+            do {
+                result = try await TaskRunner.runProviderProgress(title: "Testing Connection", from: self) {
+                    try await ApelinService.app.agentConnectionTest(provider: self.provider, fields: values)
+                }
+            } catch {
+                form?.isTesting = false
+                presentNotice(title: "Unable to Test", message: error.readableMessage)
+                return
+            }
+            form?.isTesting = false
+            guard result.succeeded else {
+                presentNotice(title: "Test Failed", message: result.message ?? "The endpoint did not answer.")
+                return
+            }
+            // The endpoint may only serve the other OpenAI route; adopt the one that answered.
+            var accepted = values
+            let switched = result.format.map { $0 != values[.apiFormat] } ?? false
+            if let detected = result.format, switched {
+                form?.applyDetectedFormat(detected)
+                accepted[.apiFormat] = detected
+                presentNotice(
+                    title: "Connection Works",
+                    message: detected == "responses"
+                        ? "This endpoint answers on the Responses API. Apelin switched the format for you."
+                        : "This endpoint answers on Chat Completions. Apelin switched the format for you.",
+                )
+            } else {
+                let detail = [result.model, result.latencyMilliseconds.map { "\($0) ms" }].compactMap { $0 }.joined(separator: ", ")
+                presentNotice(title: "Connection Works", message: detail.isEmpty ? "The endpoint answered." : detail)
+            }
+            if savingOnSuccess { send(accepted, saveWithoutVerification: true) }
+        }
+    }
+
+    private func send(_ values: [AgentSignInField: String], saveWithoutVerification: Bool = false) {
         guard let handle, !submitting else { return }
+        pendingModelDiscoveryValues = values
         submitting = true
         render()
         Task { [weak self] in
@@ -352,7 +426,7 @@ final class ProviderLoginController: LoginPageController {
                 try await TaskRunner.runProviderProgress(title: "Fetching Models", from: self, cancel: {
                     try? await ApelinService.app.agentSignInCancel(taskID: handle.taskID)
                 }) {
-                    try await ApelinService.app.agentSignInRespond(taskID: handle.taskID, fields: values, verifyModel: false)
+                    try await ApelinService.app.agentSignInRespond(taskID: handle.taskID, fields: values, verifyModel: saveWithoutVerification ? false : nil)
                     for try await event in ApelinService.app.events(of: handle) {
                         self.receive(event)
                         if self.progress.isFinished {

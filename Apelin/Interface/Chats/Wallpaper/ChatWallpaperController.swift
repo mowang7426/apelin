@@ -16,10 +16,13 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
     private let baseControl = UISegmentedControl(items: [String(localized: "Native", defaultValue: "原生"), String(localized: "Leather", defaultValue: "皮革")])
     private let inputSwitch = UISwitch()
     private let topSwitch = UISwitch()
+    private let wholeAppSwitch = UISwitch()
+    private let pagePreview: ChatWallpaperView
 
     init(store: ChatWallpaperStore = .shared) {
         self.store = store
         preview = ChatWallpaperView(store: store, surface: .chat)
+        pagePreview = ChatWallpaperView(store: store, surface: .page)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -97,6 +100,10 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
 
         configureSwitch(inputSwitch, title: String(localized: "Input Background Follows Wallpaper", defaultValue: "输入区透明，随壁纸显示"), action: #selector(inputChanged))
         configureSwitch(topSwitch, title: String(localized: "Top Background Follows Wallpaper", defaultValue: "顶部透明，随壁纸显示"), action: #selector(topChanged))
+        configureSwitch(wholeAppSwitch, title: String(localized: "Apply to the Whole App", defaultValue: "应用到整个应用"), action: #selector(wholeAppChanged))
+        content.addArrangedSubview(sectionLabel(String(localized: "Where It Shows", defaultValue: "显示范围")))
+        content.addArrangedSubview(switchRow(title: String(localized: "Whole App", defaultValue: "整个应用"), control: wholeAppSwitch))
+        content.addArrangedSubview(pagePreviewCard())
         content.addArrangedSubview(switchRow(title: String(localized: "Input Background", defaultValue: "输入区背景"), control: inputSwitch))
         content.addArrangedSubview(switchRow(title: String(localized: "Top Background", defaultValue: "顶部背景"), control: topSwitch))
         content.addArrangedSubview(UILabel.styled(String(localized: "Original image is kept in app storage (up to 40 MB); a separate thumbnail is used for display. Photos access permission is not required.", defaultValue: "原图保存在应用存储中（最多 40 MB），显示时使用独立缩图。无需授予照片图库权限。"), style: .footnote, color: .secondaryLabel))
@@ -125,6 +132,36 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
         return row
     }
 
+    /// A miniature of a settings page floating on the wallpaper, so the whole-app
+    /// option can be judged before it is applied.
+    private func pagePreviewCard() -> UIView {
+        let card = UIView()
+        card.layer.cornerRadius = 16
+        card.layer.cornerCurve = .continuous
+        card.clipsToBounds = true
+        card.addSubview(pagePreview)
+        pagePreview.snp.makeConstraints { $0.edges.equalToSuperview() }
+        let panel = UIStackView(arrangedSubviews: (0 ..< 3).map { _ in
+            let row = UIView()
+            row.backgroundColor = UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.72)
+            row.layer.cornerRadius = 9
+            row.layer.cornerCurve = .continuous
+            row.accessibilityElementsHidden = true
+            row.isUserInteractionEnabled = false
+            row.snp.makeConstraints { $0.height.equalTo(26) }
+            return row
+        })
+        panel.axis = .vertical
+        panel.spacing = 8
+        card.addSubview(panel)
+        panel.snp.makeConstraints {
+            $0.leading.trailing.equalToSuperview().inset(18)
+            $0.centerY.equalToSuperview()
+        }
+        card.snp.makeConstraints { $0.height.equalTo(120) }
+        return card
+    }
+
     private func configureSwitch(_ control: UISwitch, title: String, action: Selector) {
         control.accessibilityLabel = title
         control.addTarget(self, action: action, for: .valueChanged)
@@ -134,6 +171,7 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
         opacitySlider.value = Float(store.opacity)
         inputSwitch.isOn = store.inputFollowsWallpaper
         topSwitch.isOn = store.topFollowsWallpaper
+        wholeAppSwitch.isOn = store.appliesToWholeApp
         baseControl.selectedSegmentIndex = store.baseStyle == .native ? 0 : 1
         updateOpacityLabel()
     }
@@ -147,6 +185,7 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
 
     @objc private dynamic func inputChanged() { store.inputFollowsWallpaper = inputSwitch.isOn }
     @objc private dynamic func topChanged() { store.topFollowsWallpaper = topSwitch.isOn }
+    @objc private dynamic func wholeAppChanged() { store.appliesToWholeApp = wholeAppSwitch.isOn }
 
     private func chooseImage() {
         var configuration = PHPickerConfiguration(photoLibrary: .shared())

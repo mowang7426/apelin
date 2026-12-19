@@ -23,6 +23,10 @@
     {"op": "agentCompact", "label": "compact", "allowError": true,
      "request": {"sessionID": "${agent.response.sessionID}"}},
 
+    {"op": "agentRetry", "label": "retry", "allowError": true,
+     "request": {"sessionID": "${agent.response.sessionID}", "provider": "githubCopilot", "model": "gpt-5"}},
+    {"op": "wait", "request": {"seconds": 2}},
+
     {"op": "agentApprove", "label": "unknown-approval", "allowError": true,
      "request": {"sessionID": "${agent.response.sessionID}", "approvalID": "no-such-approval", "decision": "deny"}},
     {"op": "expect", "request": {"step": "unknown-approval", "ok": false}},

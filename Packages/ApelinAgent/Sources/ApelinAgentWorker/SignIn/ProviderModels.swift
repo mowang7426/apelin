@@ -93,13 +93,32 @@ enum ProviderModels {
         guard usesAPIKey(provider, credentials: credentials), let request = modelRequest(provider, credentials: credentials) else { return list(provider, credentials: credentials) }
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard let response = response as? HTTPURLResponse, response.statusCode == 200, data.count <= 4 * 1024 * 1024,
-                  let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let models = (root["data"] ?? root["models"]) as? [[String: Any]] else { throw ApelinError(.unavailable, "The provider did not return a model list.") }
+            guard let response = response as? HTTPURLResponse, data.count <= 4 * 1024 * 1024 else {
+                throw ApelinError(.unavailable, "The provider did not return a model list.")
+            }
+            guard response.statusCode == 200 else {
+                throw ApelinError(.unavailable, "The provider answered the model list request with HTTP \(response.statusCode). \(Self.hint(for: response.statusCode))")
+            }
+            guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let models = (root["data"] ?? root["models"]) as? [[String: Any]] else {
+                throw ApelinError(.unavailable, "The provider did not return a model list.")
+            }
             let ids = models.compactMap { ($0["id"] ?? $0["name"]) as? String }.map { $0.hasPrefix("models/") ? String($0.dropFirst(7)) : $0 }.filter { !$0.isEmpty && $0.count <= 256 }
             return Array(Set(ids)).sorted()
         } catch is CancellationError { throw CancellationError() }
-        catch { throw ApelinError(.unavailable, "Unable to fetch models. You can retry or add a model ID manually.") }
+        catch let error as ApelinError { throw error }
+        catch { throw ApelinError(.unavailable, "Unable to fetch models. Check the base URL and the API key, then retry.") }
+    }
+
+    /// Says what a model-list status usually means, so the form can show a real reason.
+    static func hint(for status: Int) -> String {
+        switch status {
+        case 401, 403: "The provider rejected this API key."
+        case 404: "This base URL has no model list endpoint. Enter the model ID manually."
+        case 429: "The provider is rate limiting requests right now."
+        case 500 ... 599: "The provider had a server error. Try again later."
+        default: "Check the base URL and API format."
+        }
     }
 
     static func modelRequest(_ provider: AgentProvider, credentials: OAuthCredentials) -> URLRequest? {
@@ -123,7 +142,16 @@ enum ProviderModels {
             let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             url.path = ("/" + path + (path.hasSuffix("v1") ? "/models" : "/v1/models")).replacingOccurrences(of: "//", with: "/")
         } else if [.openAI, .openAICompatible, .openRouter, .deepSeek].contains(provider.kind) {
-            let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            var path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            // Accept a base URL, a `/v1` prefix, or a pasted full completion endpoint.
+            for suffix in ["chat/completions", "completions", "responses", "embeddings"]
+            where path == suffix || path.hasSuffix("/" + suffix) {
+                path = String(path.dropLast(suffix.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                break
+            }
+            if path.hasSuffix("/models") {
+                path = String(path.dropLast(7)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            }
             url.path = "/" + (path.isEmpty ? "v1" : path) + "/models"
         } else if provider == .google {
             url.path = "/v1beta/models"

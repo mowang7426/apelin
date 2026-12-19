@@ -54,14 +54,10 @@ final class ProviderKeyFormController: FormTableController {
     @objc dynamic lazy var submitItem = UIBarButtonItem(
         title: String(localized: "Fetch Models"),
         primaryAction: UIAction { [weak self] _ in self?.submit() },
-        menu: UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] complete in
-            complete(self?.submitMenu() ?? [])
-        }]),
     ).then { $0.tintColor = .tintColor }
 
-    private func submitMenu() -> [UIMenuElement] {
-        guard isCustomEndpoint else { return [] }
-        return [UIAction(title: String(localized: "Save Without Verification")) { [weak self] _ in self?.saveWithoutVerification() }]
+    @objc private dynamic var discovering = false {
+        didSet { if isViewLoaded { refreshActionRows(); updateSubmit() } }
     }
 
     init(keys: [SignInProgress.KeyField], alternatives: [AgentSignInMethod], initialValues: [String: String] = [:]) {
@@ -325,10 +321,10 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     @objc dynamic func updateSubmit() {
-        submitItem.isEnabled = isReady && !isSubmitting
-        fields.values.forEach { $0.isEnabled = !isSubmitting }
-        apiFormatControl?.isEnabled = !isSubmitting
-        colorControl?.isEnabled = !isSubmitting
+        submitItem.isEnabled = isReady && !isSubmitting && !discovering
+        fields.values.forEach { $0.isEnabled = !isSubmitting && !discovering }
+        apiFormatControl?.isEnabled = !isSubmitting && !discovering
+        colorControl?.isEnabled = !isSubmitting && !discovering
     }
 
     private func advance(from field: AgentSignInField) {
@@ -340,24 +336,94 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     @objc dynamic func submit() {
-        guard isReady, !isSubmitting else { return }
+        guard isReady, !isSubmitting, !discovering else { return }
         if isCustomEndpoint {
-            // The endpoint's own probe is the gate: save only after it answers.
-            testConnection(savingOnSuccess: true)
+            // Fetch the provider's own model list; saving is a separate step.
+            fetchModels()
         } else {
             view.endEditing(true)
             onSubmit?(values, false)
         }
     }
 
+    /// Asks the worker for the model list that this endpoint's unsaved values expose.
+    private func fetchModels() {
+        guard !isSubmitting, !isTesting else { return }
+        view.endEditing(true)
+        discovering = true
+        let submitted = values
+        Task { [weak self] in
+            guard let self else { return }
+            defer { discovering = false }
+            do {
+                let fetched = try await TaskRunner.runProviderProgress(title: "Fetching Models", from: self) {
+                    try await ApelinService.app.agentModelList(provider: self.provider, candidateValues: submitted)
+                }
+                let available = fetched.models.filter { !$0.isEmpty }
+                guard !available.isEmpty else {
+                    presentNotice(
+                        title: "No Models Found",
+                        message: "The provider did not return a model list. Check the base URL and API key, or enter the model ID manually.",
+                        dismissTitle: "OK",
+                    ) { [weak self] in self?.promptForModelID() }
+                    return
+                }
+                chooseFetchedModel(from: available)
+            } catch {
+                presentNotice(title: "Unable to Fetch Models", message: error.readableMessage)
+            }
+        }
+    }
+
+    private func chooseFetchedModel(from models: [String]) {
+        let page = ModelChoiceController(models: models)
+        page.onSelect = { [weak self] model in self?.applyFetchedModel(model) }
+        page.onManual = { [weak self] in self?.promptForModelID() }
+        if let navigation = navigationController {
+            navigation.pushViewController(page, animated: true)
+        } else {
+            presentPageAsFormSheet(page)
+        }
+    }
+
+    private func applyFetchedModel(_ model: String) {
+        if let field = fields[.defaultModel] {
+            field.text = model
+            updateSubmit()
+        }
+        if let navigation = navigationController {
+            navigation.popViewController(animated: true)
+        } else {
+            dismiss(animated: true)
+        }
+        // The chosen model completes the form, so save it and go on to model selection.
+        // Waiting for the picker's dismissal keeps the progress card from being presented mid-transition.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.saveWithoutVerification() }
+    }
+
+    private func promptForModelID() {
+        presentTextInput(
+            title: "Add Custom Model", message: "Enter the model ID accepted by this provider.",
+            placeholder: "Model ID", doneTitle: "Add",
+        ) { [weak self] text in
+            guard let self else { return }
+            let model = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !model.isEmpty, model.count <= 256, !model.contains(where: \.isWhitespace) else {
+                presentNotice(title: "Invalid Model ID", message: "Enter a model ID without spaces or line breaks.")
+                return
+            }
+            applyFetchedModel(model)
+        }
+    }
+
     @objc dynamic func saveWithoutVerification() {
-        guard isReady, !isSubmitting else { return }
+        guard isReady, !isSubmitting, !discovering else { return }
         view.endEditing(true)
         onSubmit?(values, true)
     }
 
     private func testConnection(savingOnSuccess: Bool) {
-        guard !isSubmitting, !isTesting else { return }
+        guard !isSubmitting, !isTesting, !discovering else { return }
         view.endEditing(true)
         isTesting = true
         onTestConnection?(values, savingOnSuccess)
@@ -590,9 +656,10 @@ final class ProviderKeyFormController: FormTableController {
         refreshIdentityRows()
     }
 
+    /// Keeps both centred action rows in step with the busy flags.
     private func refreshActionRows() {
         guard isViewLoaded else { return }
-        apply(sections(), changedIDs: ["test"], animatingDifferences: false)
+        apply(sections(), changedIDs: ["test", "save.unverified"], animatingDifferences: false)
     }
 
     private static func decodeRelay(_ raw: String?) -> [AgentRelayAccount] {

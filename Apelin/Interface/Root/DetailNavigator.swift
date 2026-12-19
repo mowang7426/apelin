@@ -3,10 +3,36 @@ import Then
 import UIKit
 
 final class DetailNavigator: UINavigationController {
+    private let wallpaper = ChatWallpaperView(surface: .page)
+
     override func viewDidLoad() {
         super.viewDidLoad()
         viewControllers = [NothingSelectedController()]
         navigationBar.prefersLargeTitles = false
+        // Behind the pushed pages, so switching chats never flashes the plain background.
+        view.insertSubview(wallpaper, at: 0)
+        wallpaper.snp.makeConstraints { $0.edges.equalToSuperview() }
+        NotificationCenter.default.addObserver(self, selector: #selector(wallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
+        updateWallpaper()
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private dynamic func wallpaperChanged() { updateWallpaper() }
+
+    private func updateWallpaper() {
+        let store = ChatWallpaperStore.shared
+        let image = store.appliesToWholeApp && store.hasWallpaper
+        view.backgroundColor = image ? .clear : .pageBackground
+        let appearance = (navigationBar.standardAppearance.copy() as? UINavigationBarAppearance) ?? UINavigationBarAppearance()
+        if image {
+            appearance.configureWithTransparentBackground()
+            appearance.backgroundColor = .clear
+        } else {
+            appearance.configureWithDefaultBackground()
+        }
+        navigationBar.standardAppearance = appearance
+        navigationBar.scrollEdgeAppearance = appearance
     }
 
     @objc dynamic func show(_ page: UIViewController) {

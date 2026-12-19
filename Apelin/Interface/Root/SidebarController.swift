@@ -125,10 +125,34 @@ final class SidebarController: UIViewController, UISearchResultsUpdating, UITabl
                 .then { $0.accessibilityLabel = String(localized: "Settings") },
         ]
         tableView.delegate = self
+        let wallpaper = ChatWallpaperView(surface: .page)
+        view.addSubview(wallpaper)
         view.addSubview(tableView)
         setContentScrollView(tableView)
+        wallpaper.snp.makeConstraints { $0.edges.equalToSuperview() }
         tableView.snp.makeConstraints { $0.edges.equalToSuperview() }
+        updateWallpaperSurfaces()
+        NotificationCenter.default.addObserver(self, selector: #selector(wallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
         applySnapshot(select: true)
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private dynamic func wallpaperChanged() { updateWallpaperSurfaces() }
+
+    /// A whole-app wallpaper replaces the panel fill, so the list floats on the image.
+    private func updateWallpaperSurfaces() {
+        let store = ChatWallpaperStore.shared
+        let image = store.appliesToWholeApp && store.hasWallpaper
+        let background: UIColor = image ? .clear : .panelBackground
+        view.backgroundColor = background
+        tableView.backgroundColor = background
+        if let navigationController, image {
+            let appearance = (navigationController.navigationBar.scrollEdgeAppearance?.copy() as? UINavigationBarAppearance) ?? UINavigationBarAppearance()
+            appearance.configureWithTransparentBackground()
+            appearance.backgroundColor = .clear
+            navigationController.navigationBar.scrollEdgeAppearance = appearance
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {

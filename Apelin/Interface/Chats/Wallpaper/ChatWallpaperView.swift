@@ -6,6 +6,8 @@ enum ChatWallpaperSurface {
     case chat
     case composer
     case top
+    /// A whole page behind a table, such as Settings or the sidebar.
+    case page
 }
 
 /// Reusable wallpaper-only backdrop. Insert as the first/background subview of
@@ -55,6 +57,7 @@ final class ChatWallpaperView: UIView {
         case .chat: followsImage = true
         case .composer: followsImage = store.inputFollowsWallpaper
         case .top: followsImage = store.topFollowsWallpaper
+        case .page: followsImage = store.appliesToWholeApp
         }
         imageView.alpha = followsImage && store.hasWallpaper ? store.opacity : 0
         let generation = UUID()
@@ -91,6 +94,7 @@ extension ChatWallpaperStore {
         case .chat: return true
         case .composer: return inputFollowsWallpaper
         case .top: return topFollowsWallpaper
+        case .page: return appliesToWholeApp
         }
     }
 }

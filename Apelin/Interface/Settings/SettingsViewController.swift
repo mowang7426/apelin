@@ -3,7 +3,9 @@ import UIKit
 
 final class SettingsViewController: FormTableController {
     @objc private dynamic var memorySummary: String?
+    @objc private dynamic var wallpaperDetail: String?
     private var loader: Task<Void, Never>?
+    private let header = SettingsHeaderView()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -13,54 +15,83 @@ final class SettingsViewController: FormTableController {
             UIAction(title: String(localized: "Open Onboarding"), image: UIImage(systemName: "hand.wave")) { [weak self] _ in self?.openOnboarding() },
             UIAction(title: String(localized: "Report a Problem"), image: UIImage(systemName: "exclamationmark.bubble")) { _ in Self.reportProblem() },
         ])
+        header.update()
+        header.onWallpaper = { [weak self] in self?.openWallpaper() }
+        NotificationCenter.default.addObserver(self, selector: #selector(wallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
         updateRows()
     }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         formDataSource.beginLoad()
+        header.update()
         updateRows()
         loadMemorySummary()
     }
 
+    @objc private dynamic func wallpaperChanged() {
+        header.update()
+        updateRows()
+    }
+
+    private func openWallpaper() {
+        navigationController?.pushViewController(ChatWallpaperController(), animated: true)
+    }
+
     @objc private dynamic func updateRows() {
-        func link(_ id: String, _ title: String, detail: String? = nil, _ make: @escaping () -> UIViewController) -> FormRow {
-            .value(id, title: title, detail: detail, accessory: .disclosureIndicator, onSelect: { [weak self] in
-                self?.navigationController?.pushViewController(make(), animated: true)
-            })
+        func link(
+            _ id: String, _ title: String, symbol: String, tint: UIColor, detail: String? = nil,
+            _ make: @escaping () -> UIViewController,
+        ) -> FormRow {
+            .value(
+                id, title: title, detail: detail, systemImage: symbol, tint: tint,
+                imageMaxSize: 28, reserveImageSize: true,
+                accessory: .disclosureIndicator, onSelect: { [weak self] in
+                    self?.navigationController?.pushViewController(make(), animated: true)
+                },
+            )
         }
+        let store = ChatWallpaperStore.shared
+        let wallpaperState = !store.hasWallpaper
+            ? String(localized: "Not Set", defaultValue: "未设置")
+            : (store.appliesToWholeApp
+                ? String(localized: "Whole App", defaultValue: "全局")
+                : String(localized: "Chat Only", defaultValue: "仅聊天"))
         apply([
+            FormSection("overview", rows: [.view("overview.header", cell: header.cell)]),
             FormSection("agent", header: String(localized: "Agent"), rows: [
-                link("modelProviders", String(localized: "Model Providers")) { ModelProvidersController() },
-                link("permissionMode", String(localized: "Permission Mode"), detail: AgentPermissions.title(for: AgentPermissions.mode)) { PermissionModeController() },
-                link("devicePasscode", String(localized: "Device Passcode")) { DevicePasscodeController() },
-                link("instructions", String(localized: "Custom Instructions")) { InstructionsEditorController(scope: .allChats) },
-                link("memories", String(localized: "Memories"), detail: memorySummary) { MemoriesController() },
-                link("skills", String(localized: "Skills")) { SkillsController() },
+                link("modelProviders", String(localized: "Model Providers"), symbol: "cpu", tint: .systemBlue) { ModelProvidersController() },
+                link("permissionMode", String(localized: "Permission Mode"), symbol: "lock.shield", tint: .systemGreen, detail: AgentPermissions.title(for: AgentPermissions.mode)) { PermissionModeController() },
+                link("devicePasscode", String(localized: "Device Passcode"), symbol: "key", tint: .systemOrange) { DevicePasscodeController() },
+                link("instructions", String(localized: "Custom Instructions"), symbol: "text.alignleft", tint: .systemIndigo) { InstructionsEditorController(scope: .allChats) },
+                link("memories", String(localized: "Memories"), symbol: "brain", tint: .systemPurple, detail: memorySummary) { MemoriesController() },
+                link("skills", String(localized: "Skills"), symbol: "wand.and.stars", tint: .systemPink) { SkillsController() },
             ]),
             FormSection(
                 "chat", header: String(localized: "Chat"),
                 footer: String(localized: "Assistant replies are read aloud with the Edge Xiaoxiao Chinese voice. Reply text is sent to Microsoft for speech synthesis; an internet connection is required."),
                 rows: [
-                    link("chatWallpaper", String(localized: "Chat Wallpaper")) { ChatWallpaperController() },
-                    link("contextBudget", String(localized: "Chat Context Threshold"), detail: ChatContextBudgetStore.thresholdTokens.map { "\($0 / 10_000) 万 Token" } ?? String(localized: "Default 75%", defaultValue: "默认 75%")) { ChatContextBudgetController() },
+                    link("wallpaper", String(localized: "Wallpaper"), symbol: "photo.on.rectangle.angled", tint: .systemTeal, detail: wallpaperState) { ChatWallpaperController() },
+                    link("contextBudget", String(localized: "Chat Context Threshold"), symbol: "gauge.with.dots.needle.67percent", tint: .systemYellow, detail: ChatContextBudgetStore.thresholdTokens.map { "\($0 / 10_000) 万 Token" } ?? String(localized: "Default 75%", defaultValue: "默认 75%")) { ChatContextBudgetController() },
                     .toggle("chatVoiceReading", title: String(localized: "Automatically Read Replies"), isOn: ChatVoiceReadingStore.isEnabled) { ChatVoiceReadingStore.setEnabled($0) },
                 ],
             ),
             FormSection("environment", header: String(localized: "Environment"), rows: [
-                link("toolchain", String(localized: "Toolchains")) { ToolchainController() },
-                link("sdks", String(localized: "SDKs")) { SDKListController() },
-                link("templates", String(localized: "Templates")) { TemplatesController() },
+                link("toolchain", String(localized: "Toolchains"), symbol: "hammer", tint: .systemBrown) { ToolchainController() },
+                link("sdks", String(localized: "SDKs"), symbol: "shippingbox", tint: .systemBlue) { SDKListController() },
+                link("templates", String(localized: "Templates"), symbol: "square.grid.2x2", tint: .systemGray) { TemplatesController() },
             ]),
             FormSection(
                 "git",
                 footer: String(localized: "The author of your commits, your GitHub account, and the package repository your releases are published to."),
-                rows: [link("git", String(localized: "Git")) { GitSettingsController() }],
+                rows: [link("git", String(localized: "Git"), symbol: "point.3.connected.trianglepath.dotted", tint: .systemOrange) { GitSettingsController() }],
             ),
             FormSection("about", header: String(localized: "About"), rows: [
-                .value("version", title: String(localized: "Version"), detail: Bundle.main.apelinVersion),
-                link("licenses", String(localized: "Open Source Licenses")) { LicensesViewController() },
-                link("logs", String(localized: "Logs")) { LogsController() },
+                .value("version", title: String(localized: "Version"), detail: Bundle.main.apelinVersion, systemImage: "info.circle", tint: .systemGray, imageMaxSize: 28, reserveImageSize: true),
+                link("licenses", String(localized: "Open Source Licenses"), symbol: "doc.text", tint: .systemGray) { LicensesViewController() },
+                link("logs", String(localized: "Logs"), symbol: "list.bullet.rectangle", tint: .systemGray) { LogsController() },
             ]),
         ])
     }

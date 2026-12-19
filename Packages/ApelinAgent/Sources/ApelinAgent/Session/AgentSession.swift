@@ -198,7 +198,7 @@ actor AgentSession {
     /// refused the turn. The failed reply is dropped from the context first, so
     /// the new model sees the same conversation the user does, and the turn
     /// continues in this session instead of starting a new one.
-    func retry(on provider: ProviderConfiguration, thinking: ThinkingLevel, serviceTier: ServiceTier?, modelLimits: AgentModelLimits?, automaticCompactionTokens: Int?, credentials: any CredentialSource) async throws {
+    func retry(on provider: ProviderConfiguration, model: String, thinking: ThinkingLevel, serviceTier: ServiceTier?, modelLimits: AgentModelLimits?, automaticCompactionTokens: Int?, credentials: any CredentialSource) async throws {
         // The previous run has finished emitting its error; wait for its end so
         // the new run starts from a settled session.
         await waitForEndingRun()
@@ -212,13 +212,14 @@ actor AgentSession {
         }
         guard !messages.isEmpty else { throw ApelinError(.conflict, "There is no message to answer again.") }
         agent.state.messages = messages
-        agent.state.setErrorMessage(nil)
         aborted = false
         runFailure = nil
         try await configure(
             provider: provider, thinking: thinking, serviceTier: serviceTier, modelLimits: modelLimits,
             automaticCompactionTokens: automaticCompactionTokens, credentials: credentials,
         )
+        // `configure` leaves the model alone when a run has claimed the session.
+        guard agent.state.model.id == model else { throw ApelinError(.conflict, "This chat is still answering.") }
         let switched = AgentSessionEvent.modelSwitched(provider: agent.state.model.provider, model: agent.state.model.id)
         await record(switched)
         runEnding = true

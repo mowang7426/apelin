@@ -85,7 +85,7 @@ public enum AgentWorker {
             let session = try await state.session(retry.sessionID)
             try await session.retry(
                 on: AgentWorker.provider(AgentOpenRequest(provider: retry.provider, model: retry.model)),
-                thinking: .init(rawValue: retry.reasoningEffort?.rawValue ?? "off") ?? .off,
+                model: retry.model, thinking: .init(rawValue: retry.reasoningEffort?.rawValue ?? "off") ?? .off,
                 serviceTier: AgentWorker.serviceTier(retry.serviceTier),
                 modelLimits: retry.modelLimits, automaticCompactionTokens: retry.automaticCompactionTokens,
                 credentials: keychain,

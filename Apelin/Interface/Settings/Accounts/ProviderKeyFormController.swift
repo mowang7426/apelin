@@ -48,7 +48,7 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     private var visibleKeys: [SignInProgress.KeyField] {
-        isCustomEndpoint ? keys.filter { $0.field != .defaultModel && $0.field != .relayAccounts } : keys
+        keys.filter { $0.field != .relayAccounts }
     }
 
     @objc dynamic lazy var submitItem = UIBarButtonItem(
@@ -139,7 +139,7 @@ final class ProviderKeyFormController: FormTableController {
                 continue
             }
             let field = UITextField.formField(
-                placeholder: key.placeholder ?? (key.required ? key.field.title : String(localized: "Optional", defaultValue: "可选")),
+                placeholder: key.placeholder ?? (key.field == .defaultModel ? String(localized: "Model ID") : key.required ? key.field.title : String(localized: "Optional", defaultValue: "可选")),
                 accessibilityLabel: key.field.title, text: initialValues[key.field.rawValue] ?? key.defaultValue,
                 secure: key.secure,
                 keyboard: key.field == .baseURL ? .URL : [.apiKey, .userAgent, .headers].contains(key.field) ? .asciiCapable : .default,

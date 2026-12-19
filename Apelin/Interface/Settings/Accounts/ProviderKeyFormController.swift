@@ -428,7 +428,7 @@ final class ProviderKeyFormController: FormTableController {
     }
 
     /// Saves the values supplied rather than re-reading the fields mid-request.
-    @objc dynamic func saveWithoutVerification(with accepted: [AgentSignInField: String]) {
+    func saveWithoutVerification(with accepted: [AgentSignInField: String]) {
         guard isReady, !isSubmitting else { return }
         view.endEditing(true)
         onSubmit?(accepted, true)

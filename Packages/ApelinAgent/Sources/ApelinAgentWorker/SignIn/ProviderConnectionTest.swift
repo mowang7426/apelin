@@ -94,16 +94,18 @@ enum ProviderConnectionTest {
                 return Attempt(verdict: .answered, response: AgentConnectionTestResponse(succeeded: true, model: model, format: format))
             case 404:
                 return Attempt(verdict: .wrongRoute, response: AgentConnectionTestResponse(
-                    succeeded: false, model: model,
+                    succeeded: false,
                     message: String(localized: "The endpoint could not find the selected model or API route. Check the model ID, base URL and API format."),
+                    model: model,
                 ))
             case 400, 422:
                 // A route that exists but refuses the body is still the wrong shape: offer the other format.
                 let wrongShape = text.contains("completions") || text.contains("Responses") || text.contains("responses")
                     || text.contains("stream") || text.contains("unsupported")
                 return Attempt(verdict: wrongShape ? .wrongRoute : .rejected, response: AgentConnectionTestResponse(
-                    succeeded: false, model: model,
+                    succeeded: false,
                     message: "The endpoint rejected the test request. Check the model ID and API format.",
+                    model: model,
                 ))
             case 401, 403:
                 return Attempt(verdict: .rejected, response: AgentConnectionTestResponse(succeeded: false, message: "The endpoint rejected this API key."))

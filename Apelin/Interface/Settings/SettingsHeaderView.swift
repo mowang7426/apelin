@@ -34,7 +34,7 @@ final class SettingsHeaderView {
         nameLabel.text = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Apelin"
         nameLabel.font = .preferredFont(forTextStyle: .title2).withWeight(.semibold)
         nameLabel.adjustsFontForContentSizeCategory = true
-        versionLabel.text = "\(Bundle.main.apelinVersion) · \(UIDevice.current.model)"
+        versionLabel.text = Bundle.main.apelinVersion
         versionLabel.font = .preferredFont(forTextStyle: .footnote)
         versionLabel.textColor = .secondaryLabel
         versionLabel.adjustsFontForContentSizeCategory = true
@@ -105,8 +105,8 @@ final class SettingsHeaderView {
         wallpaperDetail.text = !store.hasWallpaper
             ? String(localized: "Not Set", defaultValue: "未设置")
             : (store.appliesToWholeApp
-                ? String(localized: "Whole App · Tap to Change", defaultValue: "全局 · 点按更换")
-                : String(localized: "Chat Only · Tap to Change", defaultValue: "仅聊天 · 点按更换"))
+                ? String(localized: "Whole App, Tap to Change", defaultValue: "全局，点按更换")
+                : String(localized: "Chat Only, Tap to Change", defaultValue: "仅聊天，点按更换"))
         wallpaperSwatch.subviews.forEach { $0.removeFromSuperview() }
         guard store.hasWallpaper else {
             wallpaperSwatch.backgroundColor = .tertiarySystemFill

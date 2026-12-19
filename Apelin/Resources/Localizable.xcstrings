@@ -463,156 +463,156 @@
         }
       }
     },
-    "Whole App · Tap to Change": {
+    "Whole App, Tap to Change": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "التطبيق بالكامل · اضغط للتغيير"
+            "value": "التطبيق بالكامل، اضغط للتغيير"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ganze App · Tippen zum Ändern"
+            "value": "Ganze App, tippen zum Ändern"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toda la app · Toca para cambiar"
+            "value": "Toda la app, toca para cambiar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toute l’app · Touchez pour changer"
+            "value": "Toute l’app, touchez pour changer"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutta l’app · Tocca per cambiare"
+            "value": "Tutta l’app, tocca per cambiare"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アプリ全体 · タップして変更"
+            "value": "アプリ全体、タップして変更"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱 전체 · 탭하여 변경"
+            "value": "앱 전체, 탭하여 변경"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "App inteiro · Toque para alterar"
+            "value": "App inteiro, toque para alterar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Всё приложение · Нажмите, чтобы изменить"
+            "value": "Всё приложение, нажмите, чтобы изменить"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toàn bộ ứng dụng · Chạm để thay đổi"
+            "value": "Toàn bộ ứng dụng, chạm để thay đổi"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "整个应用 · 点按更换"
+            "value": "整个应用，点按更换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "整個應用 · 點按更換"
+            "value": "整個應用，點按更換"
           }
         }
       }
     },
-    "Chat Only · Tap to Change": {
+    "Chat Only, Tap to Change": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المحادثة فقط · اضغط للتغيير"
+            "value": "المحادثة فقط، اضغط للتغيير"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Chat · Tippen zum Ändern"
+            "value": "Nur Chat, tippen zum Ändern"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo el chat · Toca para cambiar"
+            "value": "Solo el chat, toca para cambiar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chat seulement · Touchez pour changer"
+            "value": "Chat seulement, touchez pour changer"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo chat · Tocca per cambiare"
+            "value": "Solo chat, tocca per cambiare"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チャットのみ · タップして変更"
+            "value": "チャットのみ、タップして変更"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "채팅만 · 탭하여 변경"
+            "value": "채팅만, 탭하여 변경"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Somente o chat · Toque para alterar"
+            "value": "Somente o chat, toque para alterar"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Только чат · Нажмите, чтобы изменить"
+            "value": "Только чат, нажмите, чтобы изменить"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ trò chuyện · Chạm để thay đổi"
+            "value": "Chỉ trò chuyện, chạm để thay đổi"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅聊天 · 点按更换"
+            "value": "仅聊天，点按更换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "僅聊天 · 點按更換"
+            "value": "僅聊天，點按更換"
           }
         }
       }

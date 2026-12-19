@@ -56,6 +56,8 @@ app-harness)
         Apelin/Interface/Onboarding/WelcomeEnvironmentRecommendation.swift
         Apelin/Interface/Projects/ProjectCreationDraft.swift
         Apelin/Interface/Settings/Accounts/ModelGroupStore.swift
+        Apelin/Interface/Settings/Accounts/ModelLimitsStore.swift
+        Apelin/Interface/Chats/Composer/ComposerModelSelection.swift
         Apelin/Interface/Projects/ProjectBuildMethod.swift
         Apelin/Interface/Settings/Skills/GitHub/GitHubSkillLink.swift
         Apelin/Interface/Settings/Skills/GitHub/GitHubSkillCandidate.swift

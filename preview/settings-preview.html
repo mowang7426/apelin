@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apelin 设置页预览</title>
+<style>
+  :root{
+    --bg:#000; --card:#1c1c1e; --card2:#2c2c2e; --label:#fff; --secondary:#8e8e93;
+    --sep:rgba(255,255,255,.09); --tint:#0a84ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#f2f2f7;font:16px/1.35 -apple-system,system-ui,"PingFang SC",sans-serif;color:#000}
+  .phone{max-width:420px;margin:0 auto;padding:0 0 40px;background:var(--bg);min-height:100vh;position:relative;overflow:hidden}
+  .wall{position:absolute;inset:0;background:
+      radial-gradient(120% 70% at 20% 0%,rgba(120,90,255,.55),transparent 60%),
+      radial-gradient(90% 60% at 90% 20%,rgba(255,120,180,.45),transparent 60%),
+      linear-gradient(160deg,#241d3d,#101018 60%);
+    opacity:.75}
+  .nav{position:relative;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;color:var(--label);font-weight:600}
+  .nav .x,.nav .dots{color:var(--tint);font-weight:400;font-size:22px}
+  .content{position:relative;padding:0 0 20px}
+  .hdr{margin:8px 16px 20px;background:rgba(44,44,46,.72);border-radius:18px;padding:16px 12px 8px 16px;color:var(--label);backdrop-filter:blur(18px)}
+  .hdr .top{display:flex;align-items:center;gap:14px}
+  .icon{width:52px;height:52px;border-radius:13px;background:linear-gradient(150deg,#ffd479,#ff8a3d);display:grid;place-items:center;font-size:24px}
+  .name{font-size:22px;font-weight:600}
+  .ver{font-size:13px;color:var(--secondary)}
+  .hr{height:1px;background:var(--sep);margin:12px 0}
+  .shortcut{display:flex;align-items:center;gap:12px;padding-right:4px}
+  .swatch{width:36px;height:36px;border-radius:9px;background:
+      radial-gradient(120% 70% at 20% 0%,rgba(120,90,255,.55),transparent 60%),
+      linear-gradient(160deg,#241d3d,#101018 60%);border:1px solid var(--sep)}
+  .shortcut .t{flex:1}
+  .shortcut .t b{display:block;font-weight:400}
+  .shortcut .t span{font-size:13px;color:var(--secondary)}
+  .chev{color:#636366;font-weight:700;font-size:14px}
+  .sec{margin:0 16px 22px;color:var(--secondary);font-size:13px;text-transform:none;letter-spacing:.2px}
+  .grp{background:rgba(44,44,46,.72);border-radius:12px;overflow:hidden;color:var(--label);backdrop-filter:blur(18px)}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 12px;min-height:52px}
+  .row+.row{box-shadow:inset 0 .5px 0 var(--sep)}
+  .glyph{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:15px;color:#fff}
+  .row .label{flex:1}
+  .row .val{color:var(--secondary)}
+  .switch{width:51px;height:31px;border-radius:16px;background:#30d158;position:relative;flex:none}
+  .switch::after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .foot{margin:8px 16px 22px;color:var(--secondary);font-size:12px;line-height:1.4}
+  .b{background:#0a84ff}.g{background:#30d158}.o{background:#ff9f0a}.i{background:#5e5ce6}
+  .p{background:#bf5af2}.k{background:#ff375f}.t{background:#40c8e0}.y{background:#ffd60a}.br{background:#ac8e68}.gy{background:#8e8e93}.or{background:#ff9f0a}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="wall"></div>
+  <div class="nav"><span class="x">✕</span><span>设置</span><span class="dots">•••</span></div>
+  <div class="content">
+    <div class="hdr">
+      <div class="top">
+        <div class="icon">🤖</div>
+        <div><div class="name">Apelin</div><div class="ver">0.4.25</div></div>
+      </div>
+      <div class="hr"></div>
+      <div class="shortcut">
+        <div class="swatch"></div>
+        <div class="t"><b>壁纸</b><span>整个应用，点按更换</span></div>
+        <span class="chev">›</span>
+      </div>
+    </div>
+
+    <div class="sec">智能体</div>
+    <div class="grp">
+      <div class="row"><span class="glyph b">▤</span><span class="label">模型服务商</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph g">🛡</span><span class="label">权限模式</span><span class="val">完全</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph o">🔑</span><span class="label">设备密码</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph i">≡</span><span class="label">自定义指令</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph p">◎</span><span class="label">记忆</span><span class="val">10</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph k">✦</span><span class="label">技能</span><span class="chev">›</span></div>
+    </div>
+
+    <div class="sec">聊天</div>
+    <div class="grp">
+      <div class="row"><span class="glyph t">🖼</span><span class="label">壁纸</span><span class="val">全局</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph y">◔</span><span class="label">聊天上下文阈值</span><span class="val">25 万 Token</span><span class="chev">›</span></div>
+      <div class="row"><span class="label" style="padding-left:40px">自动朗读回复</span><span class="switch"></span></div>
+    </div>
+    <div class="foot">使用 Edge 晓晓中文音色朗读助手回复。回复内容会发送至 Microsoft 进行语音合成，需要联网。</div>
+
+    <div class="sec">开发环境</div>
+    <div class="grp">
+      <div class="row"><span class="glyph br">🔨</span><span class="label">工具链</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph b">📦</span><span class="label">SDK</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph gy">▦</span><span class="label">模板</span><span class="chev">›</span></div>
+    </div>
+
+    <div class="sec">Git</div>
+    <div class="grp">
+      <div class="row"><span class="glyph or">⑂</span><span class="label">Git</span><span class="chev">›</span></div>
+    </div>
+
+    <div class="sec">关于</div>
+    <div class="grp">
+      <div class="row"><span class="glyph gy">i</span><span class="label">版本</span><span class="val">0.4.25</span></div>
+      <div class="row"><span class="glyph gy">📄</span><span class="label">开源许可</span><span class="chev">›</span></div>
+      <div class="row"><span class="glyph gy">≣</span><span class="label">日志</span><span class="chev">›</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

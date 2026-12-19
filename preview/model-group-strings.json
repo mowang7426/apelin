@@ -373,5 +373,50 @@
     "ru": "Модель изменена",
     "ar": "تم تغيير النموذج",
     "vi": "Đã chuyển mô hình"
+  },
+  "Name this group after what its models are for.": {
+    "en": "Name this group after what its models are for.",
+    "zh-Hans": "按这些模型的用途来命名分组。",
+    "zh-Hant": "依這些模型的用途來命名群組。",
+    "ja": "このグループのモデルを何に使うかで名前を付けてください。",
+    "ko": "이 그룹의 모델을 무엇에 쓰는지에 따라 이름을 정하세요.",
+    "de": "Benenne die Gruppe nach dem, wofür ihre Modelle gedacht sind.",
+    "fr": "Nommez le groupe selon l’usage de ses modèles.",
+    "es": "Nombra el grupo según para qué sirven sus modelos.",
+    "it": "Dai un nome al gruppo in base all’uso dei suoi modelli.",
+    "pt-BR": "Dê ao grupo um nome conforme o uso dos modelos.",
+    "ru": "Назовите группу по назначению её моделей.",
+    "ar": "سمِّ المجموعة حسب الغرض من نماذجها.",
+    "vi": "Đặt tên nhóm theo mục đích của các mô hình."
+  },
+  "Choose a name you will recognise later.": {
+    "en": "Choose a name you will recognise later.",
+    "zh-Hans": "选一个以后也认得出的名字。",
+    "zh-Hant": "選一個以後也認得出的名字。",
+    "ja": "後で見てもわかる名前にしてください。",
+    "ko": "나중에도 알아볼 수 있는 이름을 고르세요.",
+    "de": "Wähle einen Namen, den du später wiedererkennst.",
+    "fr": "Choisissez un nom que vous reconnaîtrez plus tard.",
+    "es": "Elige un nombre que reconozcas más adelante.",
+    "it": "Scegli un nome che riconoscerai in seguito.",
+    "pt-BR": "Escolha um nome que você reconheça mais tarde.",
+    "ru": "Выберите название, которое узнаете позже.",
+    "ar": "اختر اسمًا ستتعرّف عليه لاحقًا.",
+    "vi": "Chọn một tên bạn sẽ nhận ra sau này."
+  },
+  "Backup Models": {
+    "en": "Backup Models",
+    "zh-Hans": "备用模型",
+    "zh-Hant": "備用模型",
+    "ja": "予備モデル",
+    "ko": "예비 모델",
+    "de": "Ersatzmodelle",
+    "fr": "Modèles de secours",
+    "es": "Modelos de respaldo",
+    "it": "Modelli di riserva",
+    "pt-BR": "Modelos reserva",
+    "ru": "Резервные модели",
+    "ar": "نماذج احتياطية",
+    "vi": "Mô hình dự phòng"
   }
 }

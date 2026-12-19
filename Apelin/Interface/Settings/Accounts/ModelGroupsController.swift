@@ -7,7 +7,7 @@ import UIKit
 /// Settings ▸ Model Groups: named lists of models from any providers, used as
 /// standbys when the one in front stops answering.
 final class ModelGroupsController: FormTableController {
-    @objc private dynamic var groups: [ModelGroup] = []
+    private dynamic var groups: [ModelGroup] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -77,9 +77,8 @@ final class ModelGroupsController: FormTableController {
 
     private func confirmDelete(_ group: ModelGroup, completion: @escaping (Bool) -> Void) {
         presentConfirmation(
-            title: String(localized: "Delete Group?", defaultValue: "删除分组？"),
-            message: String(localized: "Models stay signed in; only this list is removed.", defaultValue: "模型仍保持登录，只删除这个列表。"),
-            confirmTitle: "Delete", destructive: true,
+            title: "Delete Group?", message: "Models stay signed in; only this list is removed.",
+            cancelTitle: "Cancel", confirmTitle: "Delete", destructive: true,
         ) { [weak self] in
             ModelGroupStore.remove(group.id)
             completion(true)
@@ -91,7 +90,7 @@ final class ModelGroupsController: FormTableController {
 /// One group: the order of its models, the standby rule, and editing.
 final class ModelGroupDetailController: FormTableController {
     private let groupID: UUID
-    @objc private dynamic var group: ModelGroup?
+    private dynamic var group: ModelGroup?
 
     init(groupID: UUID) {
         self.groupID = groupID
@@ -195,9 +194,8 @@ final class ModelGroupDetailController: FormTableController {
 
     private func deleteGroup() {
         presentConfirmation(
-            title: String(localized: "Delete Group?", defaultValue: "删除分组？"),
-            message: String(localized: "Models stay signed in; only this list is removed.", defaultValue: "模型仍保持登录，只删除这个列表。"),
-            confirmTitle: "Delete", destructive: true,
+            title: "Delete Group?", message: "Models stay signed in; only this list is removed.",
+            cancelTitle: "Cancel", confirmTitle: "Delete", destructive: true,
         ) { [weak self] in
             guard let self else { return }
             ModelGroupStore.remove(groupID)
@@ -209,9 +207,9 @@ final class ModelGroupDetailController: FormTableController {
 /// Signed-in providers first, then the models each one has enabled.
 final class GroupMemberPickerController: FormTableController, UISearchResultsUpdating {
     private let onPick: (ModelGroupMember) -> Void
-    @objc private dynamic var accounts: [AgentAccount] = []
+    private dynamic var accounts: [AgentAccount] = []
     @objc private dynamic var query = ""
-    @objc private dynamic var loading = true
+    private dynamic var loading = true
     private var loader: Task<Void, Never>?
 
     init(onPick: @escaping (ModelGroupMember) -> Void) {

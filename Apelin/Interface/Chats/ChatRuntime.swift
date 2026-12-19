@@ -539,7 +539,7 @@ final class ChatRuntime {
         return ChatController.selection(of: member.model, in: account)
     }
 
-    private static let stoppableReasons: Set<ApelinError.Reason> = [.network, .timeout, .server, .rateLimit, .quota, .unavailable]
+    private static let stoppableReasons: Set<ApelinError.Reason> = [.network, .timeout, .server, .rateLimit, .quota]
 
     @discardableResult
     private func settleSending(in id: UUID, against events: [TaskEvent]) -> Bool {

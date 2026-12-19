@@ -56,7 +56,7 @@ struct ProviderConnectionTests {
 
     @Test
     func `manual model skips model discovery`() async throws {
-        let mock = ConnectionFetchMock([(200, #"data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"#)])
+        let mock = ConnectionFetchMock([(200, "data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n")])
         let result = await Self.probe(model: "chosen-by-user", mock: mock)
         let requests = mock.requests
         #expect(result.succeeded)
@@ -72,7 +72,7 @@ struct ProviderConnectionTests {
     func `automatic model uses discovered id rather than a fixed default`() async throws {
         let mock = ConnectionFetchMock([
             (200, #"{"data":[{"id":"tenant/custom-model"}]}"#),
-            (200, #"data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"#),
+            (200, "data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"),
         ])
         let result = await Self.probe(model: nil, mock: mock)
         let requests = mock.requests
@@ -102,7 +102,7 @@ struct ProviderConnectionTests {
 
     @Test
     func `responses format sends input and output token limit`() async throws {
-        let mock = ConnectionFetchMock([(200, #"event: response.output_text.delta\ndata: {\"delta\":\"OK\"}\n\n"#)])
+        let mock = ConnectionFetchMock([(200, "event: response.output_text.delta\ndata: {\"delta\":\"OK\"}\n\n")])
         let result = await Self.probe(format: "responses", mock: mock)
         let requests = mock.requests
         #expect(result.succeeded)
@@ -117,7 +117,7 @@ struct ProviderConnectionTests {
 
     @Test
     func `chat completions format sends messages and token limit`() async throws {
-        let mock = ConnectionFetchMock([(200, #"data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n"#)])
+        let mock = ConnectionFetchMock([(200, "data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\n")])
         let result = await Self.probe(mock: mock)
         let requests = mock.requests
         #expect(result.succeeded)

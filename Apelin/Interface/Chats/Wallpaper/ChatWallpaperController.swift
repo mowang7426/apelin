@@ -139,7 +139,6 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
         card.layer.cornerRadius = 16
         card.layer.cornerCurve = .continuous
         card.clipsToBounds = true
-        card.snp.makeConstraints { $0.height.equalTo(120) }
         card.addSubview(pagePreview)
         pagePreview.snp.makeConstraints { $0.edges.equalToSuperview() }
         let panel = UIStackView(arrangedSubviews: (0 ..< 3).map { _ in
@@ -159,6 +158,7 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
             $0.leading.trailing.equalToSuperview().inset(18)
             $0.centerY.equalToSuperview()
         }
+        card.snp.makeConstraints { $0.height.equalTo(120) }
         return card
     }
 

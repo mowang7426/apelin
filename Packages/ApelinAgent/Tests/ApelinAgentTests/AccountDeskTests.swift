@@ -107,7 +107,7 @@ struct AccountDeskTests {
         fieldJSON("displayName", placeholder: "例如：星驰"), fieldJSON("color", defaultValue: "blue"),
         fieldJSON("group", required: false, placeholder: "例如：中转站"), fieldJSON("apiFormat", defaultValue: "chat-completions"),
         fieldJSON("apiKey", secure: true), fieldJSON("baseUrl", placeholder: "https://…"), fieldJSON("defaultModel"),
-        fieldJSON("userAgent", required: false, placeholder: "Apelin/0.4.24"),
+        fieldJSON("userAgent", required: false, placeholder: "Apelin/0.4.25"),
         fieldJSON("headers", required: false, placeholder: "{\"X-Client\":\"Apelin\"}"),
     ])
 

@@ -382,7 +382,9 @@ class FormTableController: TableController {
 
     @objc private dynamic func pageWallpaperChanged() {
         applyTableBackground()
-        tableView.setNeedsUpdateConfiguration()
+        for cell in tableView.visibleCells {
+            cell.setNeedsUpdateConfiguration()
+        }
     }
 
     private func applyTableBackground() {

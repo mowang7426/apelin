@@ -32,7 +32,7 @@ final class SettingsHeaderView {
         iconView.layer.cornerCurve = .continuous
         iconView.clipsToBounds = true
         nameLabel.text = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Apelin"
-        nameLabel.font = .preferredFont(forTextStyle: .title2).withWeight(.semibold)
+        nameLabel.font = UIFontMetrics(forTextStyle: .title2).scaledFont(for: .systemFont(ofSize: 22, weight: .semibold))
         nameLabel.adjustsFontForContentSizeCategory = true
         versionLabel.text = Bundle.main.apelinVersion
         versionLabel.font = .preferredFont(forTextStyle: .footnote)
@@ -125,12 +125,5 @@ final class SettingsHeaderView {
         wallpaperSwatch.addSubview(thumbnail)
         thumbnail.snp.makeConstraints { $0.edges.equalToSuperview() }
         store.loadThumbnail { [weak thumbnail] image in thumbnail?.image = image }
-    }
-}
-
-private extension UIFont {
-    func withWeight(_ weight: UIFont.Weight) -> UIFont {
-        let descriptor = fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
-        return UIFont(descriptor: descriptor, size: pointSize)
     }
 }

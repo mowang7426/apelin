@@ -413,11 +413,11 @@ class FormTableController: TableController {
     }
 
     private func applyTranslucentCellBackgrounds(_ transparent: Bool) {
-        let alpha: CGFloat = transparent ? 0.62 : 1
+        let fill: UIColor = transparent ? ChatWallpaperStore.shared.cardColor() : .secondarySystemGroupedBackground
         for case let cell as UITableViewCell in tableView.visibleCells {
             guard cell.backgroundConfiguration != nil else { continue }
             var configuration = (cell.backgroundConfiguration ?? UIBackgroundConfiguration.listGroupedCell())
-            configuration.backgroundColor = UIColor.secondarySystemGroupedBackground.withAlphaComponent(alpha)
+            configuration.backgroundColor = fill
             cell.backgroundConfiguration = configuration
         }
     }
@@ -427,8 +427,9 @@ class FormTableController: TableController {
         let transparent = ChatWallpaperStore.shared.appliesToWholeApp && ChatWallpaperStore.shared.hasWallpaper
         guard cell.backgroundConfiguration != nil else { return }
         var configuration = (cell.backgroundConfiguration ?? UIBackgroundConfiguration.listGroupedCell())
-        configuration.backgroundColor = UIColor.secondarySystemGroupedBackground
-            .withAlphaComponent(transparent ? 0.62 : 1)
+        configuration.backgroundColor = transparent
+            ? ChatWallpaperStore.shared.cardColor()
+            : .secondarySystemGroupedBackground
         cell.backgroundConfiguration = configuration
     }
 

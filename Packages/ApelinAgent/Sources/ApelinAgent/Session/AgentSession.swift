@@ -194,6 +194,42 @@ actor AgentSession {
         await recordContextUsage()
     }
 
+    /// Answers the last prompt again on another model after the previous one
+    /// refused the turn. The failed reply is dropped from the context first, so
+    /// the new model sees the same conversation the user does, and the turn
+    /// continues in this session instead of starting a new one.
+    func retry(on provider: ProviderConfiguration, thinking: ThinkingLevel, serviceTier: ServiceTier?, modelLimits: AgentModelLimits?, automaticCompactionTokens: Int?, credentials: any CredentialSource) async throws {
+        // The previous run has finished emitting its error; wait for its end so
+        // the new run starts from a settled session.
+        await waitForEndingRun()
+        while runTask != nil, let running = runTask {
+            await running.value
+        }
+        guard runTask == nil else { throw ApelinError(.conflict, "This chat is still answering.") }
+        var messages = agent.state.messages
+        while case let .assistant(message)? = messages.last, message.stopReason == .error {
+            messages.removeLast()
+        }
+        guard !messages.isEmpty else { throw ApelinError(.conflict, "There is no message to answer again.") }
+        agent.state.messages = messages
+        agent.state.setErrorMessage(nil)
+        aborted = false
+        runFailure = nil
+        try await configure(
+            provider: provider, thinking: thinking, serviceTier: serviceTier, modelLimits: modelLimits,
+            automaticCompactionTokens: automaticCompactionTokens, credentials: credentials,
+        )
+        let switched = AgentSessionEvent.modelSwitched(provider: agent.state.model.provider, model: agent.state.model.id)
+        await record(switched)
+        runEnding = true
+        let task = Task { [weak self] in
+            do { try await self?.agent.continue() } catch { await self?.recordRunError(error) }
+            await self?.runEnded()
+        }
+        runTask = task
+        runEnding = false
+    }
+
     private func useModel(_ model: Model, limits: AgentModelLimits?, automaticCompactionTokens: Int? = nil) {
         let limits = limits?.sanitized
         let limited = limits?.applied(to: model) ?? model

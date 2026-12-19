@@ -12,7 +12,7 @@ public enum AppOperation: String, Codable, CaseIterable, Sendable {
     case logStream, crashList, crashOpen, crashSymbolicate
     case confirmLoaded, confirmLoadedAttach, confirmLoadedCancel, captureScreen, readUITree, uiAction
     case devicePasscodeState, devicePasscodeSave, devicePasscodeRemove
-    case agentOpen, agentPrompt, agentSteer, agentAbort, agentCompact, agentApprove, agentAttach, agentList, agentClose
+    case agentOpen, agentPrompt, agentSteer, agentAbort, agentCompact, agentRetry, agentApprove, agentAttach, agentList, agentClose
     case agentRunCode, agentCredentialImport, agentAccountList, agentSkillList, agentAPIConfiguration
     case agentBalance
     case agentModelList, agentModelActivate, agentSignIn, agentSignInRespond, agentSignInCancel, agentSignOut
@@ -40,7 +40,7 @@ public enum AppOperation: String, Codable, CaseIterable, Sendable {
         case .logStream, .crashList, .crashOpen, .crashSymbolicate: .logs
         case .confirmLoaded, .confirmLoadedAttach, .confirmLoadedCancel, .captureScreen, .readUITree, .uiAction,
              .devicePasscodeState, .devicePasscodeSave, .devicePasscodeRemove: .diagnostics
-        case .agentOpen, .agentPrompt, .agentSteer, .agentAbort, .agentCompact, .agentApprove, .agentAttach, .agentList,
+        case .agentOpen, .agentPrompt, .agentSteer, .agentAbort, .agentCompact, .agentRetry, .agentApprove, .agentAttach, .agentList,
              .agentClose, .agentRunCode, .agentCredentialImport, .agentAccountList, .agentSkillList, .agentAPIConfiguration,
              .agentBalance, .agentModelList, .agentModelActivate, .agentSignIn, .agentSignInRespond, .agentSignInCancel, .agentSignOut,
              .agentConnectionTest: .agent
@@ -108,6 +108,7 @@ public enum AppOperation: String, Codable, CaseIterable, Sendable {
         case .agentSteer: AgentSteerRequest.self
         case .agentAbort: AgentAbortRequest.self
         case .agentCompact: AgentCompactRequest.self
+        case .agentRetry: AgentRetryRequest.self
         case .agentApprove: AgentApproveRequest.self
         case .agentAttach: AgentAttachRequest.self
         case .agentList: AgentListRequest.self

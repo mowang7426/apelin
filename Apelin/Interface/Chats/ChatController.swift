@@ -491,18 +491,47 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                     return
                 }
                 let selected = ComposerModelSelection.current
-                completion(accounts.map { account in
+                var elements: [UIMenuElement] = []
+                let groups = ModelGroupStore.groups
+                if !groups.isEmpty {
+                    elements.append(UIMenu(
+                        title: String(localized: "Model Groups"), options: .displayInline,
+                        children: groups.map { group in
+                            UIMenu(title: group.name, children: group.members.map { member in
+                                UIAction(
+                                    title: "\(member.model), \(member.provider.displayName)",
+                                    state: selected?.provider == member.provider && selected?.model == member.model ? .on : .off,
+                                ) { _ in self.selectGroupMember(member) }
+                            })
+                        },
+                    ))
+                }
+                elements += accounts.map { account in
                     UIMenu(title: account.account ?? account.provider.displayName, options: .displayInline, children: (account.models ?? []).map { model in
                         UIAction(title: model, state: account.provider == selected?.provider && model == selected?.model ? .on : .off) { _ in
                             ComposerModelSelection.current = Self.selection(of: model, in: account)
                         }
                     })
-                })
+                }
+                completion(elements)
             } catch {
                 completion([])
                 guard !Task.isCancelled, self.chat?.id == chat.id else { return }
                 presentNotice(title: "Models Unavailable", message: error.readableMessage)
             }
+        }
+    }
+
+    /// Switches the composer, and the running conversation, to a group member.
+    /// The session stays open, so the next turn continues the same chat.
+    func selectGroupMember(_ member: ModelGroupMember) {
+        Task {
+            let accounts = (try? await ApelinService.app.agentAccountList().accounts) ?? []
+            guard let account = EnabledModels.accounts(from: accounts).first(where: { $0.provider == member.provider }) else {
+                SPIndicator.present(title: String(localized: "Provider Not Signed In"), preset: .error, haptic: .error)
+                return
+            }
+            ComposerModelSelection.current = Self.selection(of: member.model, in: account)
         }
     }
 
@@ -518,7 +547,7 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
         }
     }
 
-    private static func selection(of model: String, in account: AgentAccount) -> ComposerModelSelection {
+    static func selection(of model: String, in account: AgentAccount) -> ComposerModelSelection {
         ComposerModelSelection(
             provider: account.provider, model: model,
             supportedEfforts: (account.reasoningEfforts?[model] ?? []).filter { [.low, .high, .max].contains($0) },
@@ -660,6 +689,13 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                 }
             }
         }
+    }
+
+    /// A model group moved this conversation to another provider's model.
+    func groupSwitched(to model: String) {
+        guard viewIfLoaded?.window != nil else { return }
+        SPIndicator.present(title: String(localized: "Switched Model"), message: model, preset: .done, haptic: .warning)
+        UIAccessibility.post(notification: .announcement, argument: "\(String(localized: "Switched Model")), \(model)")
     }
 
     @objc dynamic func onComposerBeginEditing() {

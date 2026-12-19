@@ -21,10 +21,12 @@ final class SettingsHeaderView {
         cell.backgroundColor = .clear
         cell.selectionStyle = .none
         cell.contentView.addSubview(card)
-        card.layer.cornerRadius = 18
+        // Same inset and corner radius as the grouped sections below, so the
+        // header reads as the first panel of one list instead of a stray card.
+        card.layer.cornerRadius = 10
         card.layer.cornerCurve = .continuous
         card.clipsToBounds = true
-        card.snp.makeConstraints { $0.edges.equalToSuperview().inset(UIEdgeInsets(top: 4, left: 16, bottom: 12, right: 16)) }
+        card.snp.makeConstraints { $0.edges.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 20, bottom: 20, right: 20)) }
 
         iconView.image = UIImage(named: "AppIconMark")
         iconView.contentMode = .scaleAspectFill
@@ -99,9 +101,7 @@ final class SettingsHeaderView {
     func update() {
         let store = ChatWallpaperStore.shared
         let image = store.hasWallpaper && store.appliesToWholeApp
-        card.backgroundColor = image
-            ? UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.72)
-            : .secondarySystemGroupedBackground
+        card.backgroundColor = image ? store.cardColor() : .secondarySystemGroupedBackground
         wallpaperDetail.text = !store.hasWallpaper
             ? String(localized: "Not Set", defaultValue: "未设置")
             : (store.appliesToWholeApp

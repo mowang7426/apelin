@@ -26,6 +26,7 @@ enum AgentSessionEvent: Sendable, Hashable, Codable {
     case approvalResolved(requestID: String, decision: ApprovalDecision)
     case notice(title: String?, body: String)
     case error(message: String, reason: ApelinError.Reason? = nil)
+    case modelSwitched(provider: String, model: String)
     case finished(reason: FinishReason)
     case compactionStarted
     case compactionFinished(AgentCompactionResult)

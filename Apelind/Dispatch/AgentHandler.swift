@@ -14,6 +14,7 @@ enum AgentHandler {
         case .agentSteer: return await forward(request, AgentSteerRequest.self, host: host) { $0.sessionID }
         case .agentAbort: return await abort(request, host: host)
         case .agentCompact: return await forward(request, AgentCompactRequest.self, host: host) { $0.sessionID }
+        case .agentRetry: return await forward(request, AgentRetryRequest.self, host: host) { $0.sessionID }
         case .agentApprove: return await approve(request, host: host)
         case .agentAttach: return await attach(request, host: host)
         case .agentList: return await list(request, host: host)

@@ -18,6 +18,7 @@ final class SettingsViewController: FormTableController {
         header.update()
         header.onWallpaper = { [weak self] in self?.openWallpaper() }
         NotificationCenter.default.addObserver(self, selector: #selector(wallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(updateRows), name: .modelGroupsChanged, object: nil)
         updateRows()
     }
 
@@ -63,6 +64,7 @@ final class SettingsViewController: FormTableController {
             FormSection("overview", rows: [.view("overview.header", cell: header.cell)]),
             FormSection("agent", header: String(localized: "Agent"), rows: [
                 link("modelProviders", String(localized: "Model Providers"), symbol: "cpu", tint: .systemBlue) { ModelProvidersController() },
+                link("modelGroups", String(localized: "Model Groups"), symbol: "square.stack.3d.up", tint: .systemCyan, detail: modelGroupSummary()) { ModelGroupsController() },
                 link("permissionMode", String(localized: "Permission Mode"), symbol: "lock.shield", tint: .systemGreen, detail: AgentPermissions.title(for: AgentPermissions.mode)) { PermissionModeController() },
                 link("devicePasscode", String(localized: "Device Passcode"), symbol: "key", tint: .systemOrange) { DevicePasscodeController() },
                 link("instructions", String(localized: "Custom Instructions"), symbol: "text.alignleft", tint: .systemIndigo) { InstructionsEditorController(scope: .allChats) },
@@ -94,6 +96,11 @@ final class SettingsViewController: FormTableController {
                 link("logs", String(localized: "Logs"), symbol: "list.bullet.rectangle", tint: .systemGray) { LogsController() },
             ]),
         ])
+    }
+
+    private func modelGroupSummary() -> String? {
+        let count = ModelGroupStore.groups.count
+        return count == 0 ? String(localized: "Not Set", defaultValue: "未设置") : "\(count)"
     }
 
     @objc private dynamic func loadMemorySummary() {

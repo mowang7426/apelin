@@ -277,6 +277,29 @@ public struct AgentCompactRequest: OperationRequest {
     }
 }
 
+/// Runs the last unanswered prompt again on another model in the same session.
+/// Model groups use it when the previous provider refused the turn, so the
+/// conversation continues instead of stopping on an error.
+public struct AgentRetryRequest: OperationRequest {
+    public typealias Response = Acknowledged
+    public static let operation = AppOperation.agentRetry
+    public var sessionID: String
+    public var provider: AgentProvider
+    public var model: String
+    public var reasoningEffort: AgentReasoningEffort?
+    public var serviceTier: AgentServiceTier?
+    public var modelLimits: AgentModelLimits?
+    public var automaticCompactionTokens: Int?
+    public init(
+        sessionID: String, provider: AgentProvider, model: String, reasoningEffort: AgentReasoningEffort? = nil,
+        serviceTier: AgentServiceTier? = nil, modelLimits: AgentModelLimits? = nil, automaticCompactionTokens: Int? = nil,
+    ) {
+        self.sessionID = sessionID; self.provider = provider; self.model = model
+        self.reasoningEffort = reasoningEffort; self.serviceTier = serviceTier
+        self.modelLimits = modelLimits; self.automaticCompactionTokens = automaticCompactionTokens
+    }
+}
+
 public struct AgentCompactionResult: Codable, Sendable, Hashable {
     public enum Outcome: String, Codable, Sendable, Hashable { case compacted, tooShort, cancelled, failed }
 
@@ -510,6 +533,10 @@ public extension ApelinService {
 
     func agentCompact(sessionID: String) async throws {
         _ = try await send(AgentCompactRequest(sessionID: sessionID))
+    }
+
+    func agentRetry(_ request: AgentRetryRequest) async throws {
+        _ = try await send(request)
     }
 
     func agentApprove(sessionID: String, approvalID: String, decision: ApprovalDecision, scope: ApprovalScope? = nil, ownerVerified: Bool? = nil) async throws {

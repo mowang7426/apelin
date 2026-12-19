@@ -81,6 +81,17 @@ public enum AgentWorker {
         case .agentSteer: await serveAcknowledged(AgentSteerRequest.self, request) { try await state.session($0.sessionID).steer($0.text) }
         case .agentAbort: await serveAcknowledged(AgentAbortRequest.self, request) { try await state.stop($0.sessionID) }
         case .agentCompact: await serveAcknowledged(AgentCompactRequest.self, request) { try await state.session($0.sessionID).compact() }
+        case .agentRetry: await serveAcknowledged(AgentRetryRequest.self, request) { retry in
+            let session = try await state.session(retry.sessionID)
+            try await session.retry(
+                on: AgentWorker.provider(AgentOpenRequest(provider: retry.provider, model: retry.model)),
+                thinking: .init(rawValue: retry.reasoningEffort?.rawValue ?? "off") ?? .off,
+                serviceTier: AgentWorker.serviceTier(retry.serviceTier),
+                modelLimits: retry.modelLimits, automaticCompactionTokens: retry.automaticCompactionTokens,
+                credentials: keychain,
+            )
+            await state.modelChoice.set(provider: retry.provider, model: retry.model, reasoningEffort: retry.reasoningEffort, serviceTier: retry.serviceTier, modelLimits: retry.modelLimits)
+        }
         case .agentApprove: await serveAcknowledged(AgentApproveRequest.self, request) { try await state.approve($0) }
         case .agentClose: await serveAcknowledged(AgentCloseRequest.self, request) { _ = try await state.session($0.sessionID); await state.close(.succeeded, message: "closed") }
         case .agentCredentialImport: await WorkerMain.serve(AgentCredentialImportRequest.self, request) { _ in await CredentialInbox(home: context.assignment.home).importAll(into: keychain) }
@@ -354,6 +365,7 @@ actor EventRelay {
             return resolved
         case let .notice(title, body): return [(AgentNoticeRules.eventKind, object(("body", .string(body)), ("title", title.map(ApelinCore.JSONValue.string))))]
         case let .error(message, reason): return [("error", object(("message", .string(message)), ("reason", reason.map { .string($0.rawValue) })))]
+        case let .modelSwitched(provider, model): return [("modelSwitched", object(("provider", .string(provider)), ("model", .string(model))))]
         case let .finished(reason): return [("finished", .object(["reason": .string(reason.rawValue)]))]
         case .compactionStarted: return [("compactionStarted", nil)]
         case let .compactionFinished(result): return [("compactionFinished", encode(result))]

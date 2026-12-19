@@ -16,6 +16,8 @@ final class ChatRuntime {
     @objc dynamic var onSaveRecovered: (() -> Void)?
     @objc dynamic var onDraftRestored: ((UUID) -> Void)?
     var onUnsentReturned: ((UUID, DroppedMessages.Returned) -> Void)?
+    /// Says which model took over a conversation, so the chat can tell the user.
+    var onGroupSwitch: ((String) -> Void)?
     @objc dynamic var onBuildsCompleted: ((Int) -> Void)?
     @objc private(set) dynamic var isLoaded = false
     @objc private(set) dynamic var isReconciled = false
@@ -32,6 +34,10 @@ final class ChatRuntime {
     private static let saveInterval: Duration = .seconds(3)
     private var compactions: [UUID: CheckedContinuation<AgentCompactionResult, Error>] = [:]
     private var pendingSends: [PendingSend] = []
+    /// Members already tried for one turn, so a group never retries the same model twice.
+    private var groupSwitches: [UUID: Set<String>] = [:]
+    /// The model each chat's running turn started on; groups switch away from it on failure.
+    private var turnSelections: [UUID: ComposerModelSelection] = [:]
 
     private struct SaveSlot {
         var isUnsaved = false, isSaving = false
@@ -301,6 +307,8 @@ final class ChatRuntime {
             descriptors.append(OwnedDescriptor(adopting: fd))
         }
         let s = ComposerModelSelection.current
+        turnSelections[id] = s
+        groupSwitches[id] = []
         _ = try await ApelinService.app.send(AgentPromptRequest(
             sessionID: opened.sessionID, text: draft.text, messageID: draft.id, attachments: inputs,
             provider: s?.provider, model: s?.model, reasoningEffort: s?.effort, serviceTier: s?.tier,
@@ -412,6 +420,7 @@ final class ChatRuntime {
                     let batch = try await ApelinService.app.attach(task, afterSeq: cursor)
                     guard !Task.isCancelled, records[id]?.task == task else { return }
                     let fresh = records[id]?.take(batch.events) ?? []
+                    await switchGroupMember(in: id, from: fresh)
                     records[id]?.summary.noteReplies(in: fresh, isViewed: id == viewedChat)
                     ConversationJournal.note(fresh, session: records[id]?.sessionID)
                     let echoed = settleSending(in: id, against: fresh)
@@ -458,6 +467,8 @@ final class ChatRuntime {
                         changed(id, urgent: turnMoved || batch.finished)
                     }
                     if batch.finished {
+                        turnSelections.removeValue(forKey: id)
+                        groupSwitches.removeValue(forKey: id)
                         if let end = records[id]?.missedEnd(of: batch, isWorking: runsTurn) {
                             var event = batch.events.last { $0.seq == end }
                             if event == nil {
@@ -483,6 +494,52 @@ final class ChatRuntime {
             }
         }
     }
+
+    /// Moves the conversation to the next model in the group after the provider
+    /// refused a turn. The user's message is not sent again: the worker answers
+    /// it in the same session, so nothing is lost and nothing is duplicated.
+    private func switchGroupMember(in id: UUID, from events: [TaskEvent]) async {
+        guard ModelGroupStore.automaticFailover,
+              let sessionID = records[id]?.sessionID,
+              let failure = events.last(where: { $0.kind == "error" }),
+              let reason = failure.payload?["reason"]?.stringValue.map(ApelinError.Reason.init(rawValue:)),
+              Self.stoppableReasons.contains(reason),
+              let current = turnSelections[id],
+              let group = ModelGroupStore.activeGroup(for: current),
+              let next = ModelGroupStore.successor(after: ModelGroupMember(provider: current.provider, model: current.model), in: group)
+        else { return }
+        let key = "\(next.provider.rawValue)|\(next.model)"
+        var tried = groupSwitches[id] ?? []
+        guard !tried.contains(key) else { return }
+        tried.insert(key)
+        groupSwitches[id] = tried
+        guard let switched = await selection(for: next) else { return }
+        do {
+            try await ApelinService.app.agentRetry(AgentRetryRequest(
+                sessionID: sessionID, provider: switched.provider, model: switched.model,
+                reasoningEffort: switched.effort, serviceTier: switched.tier, modelLimits: switched.limits,
+                automaticCompactionTokens: ChatContextBudgetStore.thresholdTokens,
+            ))
+        } catch {
+            // A model that cannot even be reached is left behind for this turn;
+            // the reason is already shown in the chat.
+            return
+        }
+        ComposerModelSelection.current = switched
+        turnSelections[id] = switched
+        onGroupSwitch?("\(next.model), \(next.provider.displayName)")
+    }
+
+    /// Rebuilds a selection for a group member from the signed-in accounts, so
+    /// the effort and speed menus match the model that actually answers.
+    private func selection(for member: ModelGroupMember) async -> ComposerModelSelection? {
+        guard let accounts = try? await ApelinService.app.agentAccountList().accounts,
+              let account = EnabledModels.accounts(from: accounts).first(where: { $0.provider == member.provider })
+        else { return nil }
+        return ChatController.selection(of: member.model, in: account)
+    }
+
+    private static let stoppableReasons: Set<ApelinError.Reason> = [.network, .timeout, .server, .rateLimit, .quota, .unavailable]
 
     @discardableResult
     private func settleSending(in id: UUID, against events: [TaskEvent]) -> Bool {

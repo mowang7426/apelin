@@ -13,6 +13,8 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
     private let removeButton = UIButton(type: .system)
     private let opacitySlider = UISlider()
     private let opacityValue = UILabel()
+    private let cardOpacitySlider = UISlider()
+    private let cardOpacityValue = UILabel()
     private let baseControl = UISegmentedControl(items: [String(localized: "Native", defaultValue: "原生"), String(localized: "Leather", defaultValue: "皮革")])
     private let inputSwitch = UISwitch()
     private let topSwitch = UISwitch()
@@ -90,6 +92,24 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
             updateOpacityLabel()
         }, for: .valueChanged)
         content.addArrangedSubview(opacitySlider)
+
+        let cardHeader = UIStackView(arrangedSubviews: [UILabel.styled(String(localized: "Card Opacity", defaultValue: "卡片不透明度"), lines: 2), cardOpacityValue])
+        cardOpacityValue.font = .preferredFont(forTextStyle: .subheadline)
+        cardOpacityValue.textColor = .secondaryLabel
+        cardOpacityValue.textAlignment = .right
+        content.addArrangedSubview(cardHeader)
+        cardOpacitySlider.minimumValue = Float(ChatWallpaperStore.minimumCardOpacity)
+        cardOpacitySlider.maximumValue = 1
+        cardOpacitySlider.addAction(UIAction { [weak self] action in
+            guard let self, let slider = action.sender as? UISlider else { return }
+            store.cardOpacity = CGFloat(slider.value)
+            updateCardOpacityLabel()
+        }, for: .valueChanged)
+        content.addArrangedSubview(cardOpacitySlider)
+        content.addArrangedSubview(UILabel.styled(
+            String(localized: "How much the wallpaper shows through the panels in Settings. Lower values let more of the image through.", defaultValue: "设置页的黑色分组框让壁纸透出多少。数值越低，透出的图片越多。"),
+            style: .footnote, color: .secondaryLabel,
+        ))
         content.addArrangedSubview(sectionLabel(String(localized: "Background Style", defaultValue: "底色")))
         baseControl.selectedSegmentIndex = store.baseStyle == .native ? 0 : 1
         baseControl.addAction(UIAction { [weak self] action in
@@ -143,7 +163,7 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
         pagePreview.snp.makeConstraints { $0.edges.equalToSuperview() }
         let panel = UIStackView(arrangedSubviews: (0 ..< 3).map { _ in
             let row = UIView()
-            row.backgroundColor = UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.72)
+            row.backgroundColor = store.cardColor()
             row.layer.cornerRadius = 9
             row.layer.cornerCurve = .continuous
             row.accessibilityElementsHidden = true
@@ -169,11 +189,18 @@ final class ChatWallpaperController: UIViewController, PHPickerViewControllerDel
 
     private func syncControls() {
         opacitySlider.value = Float(store.opacity)
+        cardOpacitySlider.value = Float(store.cardOpacity)
         inputSwitch.isOn = store.inputFollowsWallpaper
         topSwitch.isOn = store.topFollowsWallpaper
         wholeAppSwitch.isOn = store.appliesToWholeApp
         baseControl.selectedSegmentIndex = store.baseStyle == .native ? 0 : 1
         updateOpacityLabel()
+        updateCardOpacityLabel()
+    }
+
+    private func updateCardOpacityLabel() {
+        cardOpacityValue.text = "\(Int((store.cardOpacity * 100).rounded()))%"
+        cardOpacityValue.accessibilityLabel = String(localized: "Card Opacity", defaultValue: "卡片不透明度") + " " + (cardOpacityValue.text ?? "")
     }
 
     private func updateOpacityLabel() {

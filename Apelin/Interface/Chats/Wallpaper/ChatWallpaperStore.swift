@@ -45,6 +45,8 @@ final class ChatWallpaperStore {
         var topFollowsWallpaper = true
         /// One image behind every page: chats, the sidebar and settings.
         var appliesToWholeApp = false
+        /// How much of the page wallpaper the grouped panels in Settings let through.
+        var cardOpacity: Double = 0.62
 
         init() {}
 
@@ -57,6 +59,7 @@ final class ChatWallpaperStore {
             inputFollowsWallpaper = try container.decodeIfPresent(Bool.self, forKey: .inputFollowsWallpaper) ?? defaults.inputFollowsWallpaper
             topFollowsWallpaper = try container.decodeIfPresent(Bool.self, forKey: .topFollowsWallpaper) ?? defaults.topFollowsWallpaper
             appliesToWholeApp = try container.decodeIfPresent(Bool.self, forKey: .appliesToWholeApp) ?? defaults.appliesToWholeApp
+            cardOpacity = try container.decodeIfPresent(Double.self, forKey: .cardOpacity) ?? defaults.cardOpacity
         }
     }
 
@@ -101,6 +104,27 @@ final class ChatWallpaperStore {
     var appliesToWholeApp: Bool {
         get { stateLock.synchronized { settings.appliesToWholeApp } }
         set { mutateSettings { $0.appliesToWholeApp = newValue } }
+    }
+
+    /// Fill opacity of the grouped panels that float on the page wallpaper.
+    /// 1 is the plain system look; lower values let the image show through.
+    var cardOpacity: CGFloat {
+        get { stateLock.synchronized { CGFloat(settings.cardOpacity.clamped(to: Double(Self.minimumCardOpacity) ... 1)) } }
+        set {
+            let value = min(max(newValue, Self.minimumCardOpacity), 1)
+            mutateSettings { $0.cardOpacity = Double(value) }
+        }
+    }
+
+    static let defaultCardOpacity: CGFloat = 0.62
+    static let minimumCardOpacity: CGFloat = 0.2
+
+    /// Whether panels should be painted as translucent at all.
+    var hasTranslucentPanels: Bool { cardOpacity < 0.999 }
+
+    /// The fill for a grouped panel or card on the page wallpaper.
+    func cardColor() -> UIColor {
+        cardOpacity >= 0.999 ? .secondarySystemGroupedBackground : .secondarySystemGroupedBackground.withAlphaComponent(cardOpacity)
     }
 
     var hasWallpaper: Bool {

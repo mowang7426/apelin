@@ -1,0 +1,146 @@
+import ApelinProtocol
+import Foundation
+
+extension Notification.Name {
+    static let modelGroupsChanged = Notification.Name("wiki.qaq.apelin.modelGroupsChanged")
+}
+
+/// One model inside a group. When its provider stops answering, the next entry
+/// takes over the same conversation.
+struct ModelGroupMember: Codable, Equatable {
+    var provider: AgentProvider
+    var model: String
+}
+
+/// A named, ordered list of models from any providers. The first member is the
+/// one used right now; the rest are standbys.
+struct ModelGroup: Codable, Equatable {
+    var id: UUID
+    var name: String
+    var members: [ModelGroupMember]
+
+    var primary: ModelGroupMember? { members.first }
+}
+
+/// Groups live in UserDefaults beside the enabled-model lists. They hold only
+/// provider names and model identifiers, never keys.
+enum ModelGroupStore {
+    private static let key = "modelGroups"
+    private static let automaticKey = "modelGroups.automaticFailover"
+    static let maximumMembers = 16
+    static let maximumNameLength = 40
+
+    static var groups: [ModelGroup] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: key),
+                  let decoded = try? JSONDecoder().decode([ModelGroup].self, from: data)
+            else { return [] }
+            return decoded.filter { !$0.members.isEmpty }
+        }
+        set {
+            let cleaned = newValue.filter { !$0.members.isEmpty }
+            UserDefaults.standard.set(try? JSONEncoder().encode(cleaned), forKey: key)
+            NotificationCenter.default.post(name: .modelGroupsChanged, object: nil)
+        }
+    }
+
+    /// Whether a turn that hits a provider error is retried on the next member.
+    static var automaticFailover: Bool {
+        get {
+            guard UserDefaults.standard.object(forKey: automaticKey) != nil else { return true }
+            return UserDefaults.standard.bool(forKey: automaticKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: automaticKey)
+            NotificationCenter.default.post(name: .modelGroupsChanged, object: nil)
+        }
+    }
+
+    static func group(id: UUID) -> ModelGroup? {
+        groups.first { $0.id == id }
+    }
+
+    static func isMember(_ selection: ComposerModelSelection, of group: ModelGroup) -> Bool {
+        group.members.contains { $0.provider == selection.provider && $0.model == selection.model }
+    }
+
+    /// The group the composer currently sits in, if any.
+    static func activeGroup(for selection: ComposerModelSelection?) -> ModelGroup? {
+        guard let selection else { return nil }
+        return groups.first { isMember(selection, of: $0) }
+    }
+
+    /// The member that follows `current` in `group`, or the first member when
+    /// `current` is not part of it.
+    static func successor(after current: ModelGroupMember, in group: ModelGroup) -> ModelGroupMember? {
+        guard let index = group.members.firstIndex(where: { $0.provider == current.provider && $0.model == current.model }) else {
+            return group.primary
+        }
+        let next = group.members[(index + 1) % group.members.count]
+        return next == current ? nil : next
+    }
+
+    @discardableResult
+    static func addGroup(name: String) -> ModelGroup {
+        let group = ModelGroup(id: UUID(), name: cleanedName(name, fallback: String(localized: "New Group")), members: [])
+        var all = groups
+        all.append(group)
+        groups = all
+        return group
+    }
+
+    static func rename(_ id: UUID, to name: String) {
+        update(id) { $0.name = cleanedName(name, fallback: $0.name) }
+    }
+
+    static func remove(_ id: UUID) {
+        groups = groups.filter { $0.id != id }
+    }
+
+    /// Appends a model unless the group already holds it.
+    @discardableResult
+    static func add(_ member: ModelGroupMember, to id: UUID) -> Bool {
+        var added = false
+        update(id) { group in
+            guard group.members.count < maximumMembers,
+                  !group.members.contains(where: { $0.provider == member.provider && $0.model == member.model })
+            else { return }
+            group.members.append(member)
+            added = true
+        }
+        return added
+    }
+
+    static func remove(_ member: ModelGroupMember, from id: UUID) {
+        update(id) { $0.members.removeAll { $0.provider == member.provider && $0.model == member.model } }
+    }
+
+    /// Moves a member one place up or down. Returns whether it moved.
+    @discardableResult
+    static func move(_ member: ModelGroupMember, by offset: Int, in id: UUID) -> Bool {
+        var moved = false
+        update(id) { group in
+            guard let index = group.members.firstIndex(where: { $0.provider == member.provider && $0.model == member.model }) else { return }
+            let target = index + offset
+            guard group.members.indices.contains(target) else { return }
+            group.members.swapAt(index, target)
+            moved = true
+        }
+        return moved
+    }
+
+    private static func update(_ id: UUID, _ change: (inout ModelGroup) -> Void) {
+        var all = groups
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        change(&all[index])
+        groups = all
+    }
+
+    private static func cleanedName(_ name: String, fallback: String) -> String {
+        let cleaned = name.unicodeScalars
+            .map { CharacterSet.controlCharacters.contains($0) ? " " : String($0) }
+            .joined()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? fallback : String(cleaned.prefix(maximumNameLength))
+    }
+}

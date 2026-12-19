@@ -19,7 +19,8 @@ final class ProviderKeyFormController: FormTableController {
         didSet { if isViewLoaded { updateSubmit(); refreshActionRows() } }
     }
 
-    private let keys: [SignInProgress.KeyField]
+    /// The rows the background service asks for, plus the ones the editor adds itself.
+    private var keys: [SignInProgress.KeyField]
     private let alternatives: [AgentSignInMethod]
     private let initialValues: [String: String]
     private var fields: [AgentSignInField: UITextField] = [:]
@@ -77,6 +78,15 @@ final class ProviderKeyFormController: FormTableController {
 
     func configure(provider: AgentProvider) {
         self.provider = provider
+        // An older background service lists a custom endpoint without its name row, and
+        // without it the save fails a check the editor cannot satisfy. Add it here.
+        if provider.kind == .openAICompatible, keys.contains(where: { $0.field == .apiKey }),
+           !keys.contains(where: { $0.field == .displayName }) {
+            keys.insert(
+                SignInProgress.KeyField(field: .displayName, required: false, secure: false, defaultValue: nil, placeholder: String(localized: "Name")),
+                at: 0,
+            )
+        }
     }
 
     override func viewDidLoad() {
@@ -299,6 +309,11 @@ final class ProviderKeyFormController: FormTableController {
             result[.group] = groupValue
         }
         if isCustomEndpoint {
+            // A name the editor could not show must not block the save: use the host.
+            if (result[.displayName] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let host = result[.baseURL].flatMap({ URLComponents(string: $0)?.host }), !host.isEmpty {
+                result[.displayName] = String(host.prefix(64))
+            }
             result[.balanceEnabled] = balanceEnabled ? "1" : "0"
             result[.balanceProtocol] = balanceProtocol
             result[.refreshMinutes] = String(refreshMinutes)
@@ -312,7 +327,8 @@ final class ProviderKeyFormController: FormTableController {
 
     @objc dynamic var isReady: Bool {
         keys.allSatisfy { key in
-            if isCustomEndpoint, key.field == .defaultModel { return true }
+            // The model and the name can both be filled in by Apelin itself.
+            if isCustomEndpoint, key.field == .defaultModel || key.field == .displayName { return true }
             guard key.required else { return true }
             if key.field == .apiFormat { return apiFormatControl?.selectedSegmentIndex != UISegmentedControl.noSegment }
             if key.field == .color { return colorValues.indices.contains(colorIndex) }

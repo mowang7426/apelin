@@ -54,6 +54,31 @@ struct RelayAccountTests {
     }
 
     @Test
+    func `a hidden name row never blocks saving a custom endpoint`() throws {
+        // The editor can send a form without the presentation rows it does not show.
+        let accepted = try AccountDesk.validated(
+            [.baseURL: Self.base, .apiKey: "sk-1", .defaultModel: "gpt-6-astra"],
+            for: .openAICompatible, requiresDefaultModel: false,
+        )
+        #expect(accepted[.displayName] == "relay.example.com")
+        #expect(accepted[.apiFormat] == "chat-completions" && accepted[.color] == "blue")
+        // A name that is typed is kept as typed.
+        let named = try AccountDesk.validated(
+            [.displayName: "星驰", .baseURL: Self.base, .apiKey: "sk-1"],
+            for: .openAICompatible, requiresDefaultModel: false,
+        )
+        #expect(named[.displayName] == "星驰")
+        // The key, the address and the model stay mandatory.
+        for missing: [AgentSignInField: String] in [
+            [.baseURL: Self.base, .defaultModel: "m"],
+            [.apiKey: "sk-1", .defaultModel: "m"],
+            [.apiKey: "sk-1", .baseURL: Self.base],
+        ] {
+            #expect(throws: ApelinError.self) { try AccountDesk.validated(missing, for: .openAICompatible) }
+        }
+    }
+
+    @Test
     func `balance candidates stay on the configured host`() {
         let candidates = ProviderBalance.candidates(base: Self.base, key: "sk-1")
         #expect(!candidates.isEmpty)

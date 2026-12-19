@@ -497,8 +497,20 @@ actor AccountDesk {
         for field in fields {
             let value = (values[field.field] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if value.isEmpty {
-                if field.required, field.field != .defaultModel || requiresDefaultModel {
-                    throw ApelinError(.badRequest, Self.missing(field.field))
+                // Presentation rows (a name, a colour, a group, a format switch) can be
+                // hidden by the editor that sends this form, so a blank one is defaulted
+                // here instead of refusing a configuration the user could not complete.
+                switch field.field {
+                case .apiFormat:
+                    accepted[field.field] = "chat-completions"
+                case .color:
+                    accepted[field.field] = "blue"
+                case .displayName, .group, .userAgent, .headers:
+                    break
+                default:
+                    if field.required, field.field != .defaultModel || requiresDefaultModel {
+                        throw ApelinError(.badRequest, Self.missing(field.field))
+                    }
                 }
                 continue
             }
@@ -537,6 +549,12 @@ actor AccountDesk {
                 throw ApelinError(.badRequest, "\(provider.rawValue) does not ask for \(field.field.rawValue)")
             }
             accepted[field.field] = value
+        }
+        // A custom endpoint without a name still has to be listed somewhere, so it is
+        // named after its host instead of failing a save the editor could not complete.
+        if provider.kind == .openAICompatible, (accepted[.displayName] ?? "").isEmpty,
+           let host = accepted[.baseURL].flatMap({ URLComponents(string: $0)?.host }), !host.isEmpty {
+            accepted[.displayName] = String(host.prefix(64))
         }
         return accepted
     }

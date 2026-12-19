@@ -97,7 +97,7 @@ enum SignInKeyForms {
             KeyField(field: .apiKey, required: true),
             KeyField(field: .baseURL, required: true, placeholder: "https://…"),
             KeyField(field: .defaultModel, required: true),
-            KeyField(field: .userAgent, required: false, placeholder: "Apelin/0.4.19"),
+            KeyField(field: .userAgent, required: false, placeholder: "Apelin/0.4.20"),
             KeyField(field: .headers, required: false, placeholder: "{\"X-Client\":\"Apelin\"}"),
         ]),
     ]

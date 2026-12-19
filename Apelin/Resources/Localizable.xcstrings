@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "This endpoint does not accept the selected API format. Choose the other format in the endpoint’s settings, or use an endpoint that supports it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个接口不接受所选的 API 格式。请在端点设置里换成另一种格式，或改用支持该格式的接口。"
+          }
+        }
+      }
+    },
     "From an earlier setup. Set it up again to add otool and ar.": {
       "localizations": {
         "ar": {

@@ -92,6 +92,13 @@ enum ProviderRegistration {
             await APIRegistry.shared.register(OpenAICompletionsProvider(), scope: model.provider)
             return ResolvedAuth(model: model, modelLabel: "\(model.name) from DeepSeek", authResolver: { _, _ in ResolvedProviderAuth(token: credentials.access, scheme: .bearer) })
         }
+        if CredentialProviderID.isOpenAICompatible(storeID),
+           DeepSeekProvider.extra(AgentSignInField.apiFormat.rawValue, in: credentials) == "responses" {
+            // Responses-only endpoints (Codex-style relays) have no Chat Completions
+            // route at all, so they get their own provider instead of kwwk's
+            // openai-compatible slot.
+            return try await registerOpenAICompatibleResponses(credentials: credentials, modelOverride: modelOverride)
+        }
         let registered: ResolvedAuth? = if CredentialProviderID.endpointNumber(storeID) != nil {
             // Register numbered endpoints through kwwk's single openai-compatible slot; bind key below.
             try await registerStored(
@@ -138,6 +145,66 @@ enum ProviderRegistration {
             providerSlots: resolved.providerSlots,
             authResolvers: resolved.authResolvers,
         )
+    }
+
+    /// Responses-only endpoints, such as Codex-style relays that refuse
+    /// `/chat/completions` outright. kwwk's openai-compatible slot always speaks
+    /// Chat Completions, so these endpoints register their own provider.
+    private static func registerOpenAICompatibleResponses(
+        credentials: OAuthCredentials, modelOverride: String?,
+    ) async throws -> ResolvedAuth {
+        guard let baseURL = DeepSeekProvider.extra(AgentSignInField.baseURL.rawValue, in: credentials) else {
+            throw AuthResolveError.unsupportedProvider("openai-compatible (missing baseUrl)")
+        }
+        guard let modelID = modelOverride ?? DeepSeekProvider.extra(AgentSignInField.defaultModel.rawValue, in: credentials),
+              !modelID.isEmpty
+        else { throw AuthResolveError.unsupportedProvider("openai-compatible (missing defaultModel)") }
+        let base = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        await APIRegistry.shared.register(
+            // No WebSocket: a relay answers the HTTP stream, and the Codex socket is not offered.
+            OpenAIResponsesProvider(
+                api: "openai-responses",
+                webSocketClient: nil,
+                urlBuilder: { model, _, fallback in
+                    Self.responsesURL(baseURL: model.baseURL, fallback: fallback)
+                },
+            ),
+            scope: CredentialProviderID.openAICompatible,
+        )
+        var compat = ModelCompat()
+        compat.maxImagesPerRequest = 90
+        var model = Model(
+            id: modelID, name: modelID, api: "openai-responses",
+            provider: CredentialProviderID.openAICompatible, baseURL: base,
+            contextWindow: 131_072, maxTokens: 32_000, compat: compat,
+        )
+        model.headers = Self.customHeaders(in: credentials)
+        return ResolvedAuth(
+            model: model,
+            modelLabel: "\(modelID) · \(base)",
+            authResolver: { _, _ in ResolvedProviderAuth(token: credentials.access, scheme: .bearer) },
+        )
+    }
+
+    /// The request headers and User-Agent an endpoint was configured with.
+    static func customHeaders(in credentials: OAuthCredentials) -> [String: String]? {
+        var headers = DeepSeekProvider.extra(AgentSignInField.headers.rawValue, in: credentials).flatMap { raw -> [String: String]? in
+            guard let data = raw.data(using: .utf8) else { return nil }
+            return try? JSONDecoder().decode([String: String].self, from: data)
+        } ?? [:]
+        if let userAgent = DeepSeekProvider.extra(AgentSignInField.userAgent.rawValue, in: credentials) { headers["User-Agent"] = userAgent }
+        return headers.isEmpty ? nil : headers
+    }
+
+    /// `…/responses`, tolerating a base URL that already ends in `/v1` or in the route.
+    private static func responsesURL(baseURL: String, fallback: URL) -> URL {
+        var base = baseURL.isEmpty ? fallback.absoluteString : baseURL
+        while base.hasSuffix("/") { base.removeLast() }
+        if base.hasSuffix("/responses") { return URL(string: base) ?? fallback }
+        let path = URLComponents(string: base)?.path ?? ""
+        let last = path.split(separator: "/").last ?? ""
+        let versioned = last.count > 1 && last.first == "v" && last.dropFirst().allSatisfy { $0.isASCII && $0.isNumber }
+        return URL(string: versioned ? "\(base)/responses" : "\(base)/v1/responses") ?? fallback
     }
 }
 

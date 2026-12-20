@@ -146,6 +146,21 @@ enum ModelGroupStore {
         return added
     }
 
+    /// Adds several models in the order given, skipping duplicates and
+    /// stopping at the member limit. Returns what was actually added.
+    @discardableResult
+    static func add(_ members: [ModelGroupMember], to id: UUID) -> [ModelGroupMember] {
+        var added: [ModelGroupMember] = []
+        update(id) { group in
+            for member in members where group.members.count < maximumMembers {
+                guard !group.members.contains(where: { $0.provider == member.provider && $0.model == member.model }) else { continue }
+                group.members.append(member)
+                added.append(member)
+            }
+        }
+        return added
+    }
+
     static func remove(_ member: ModelGroupMember, from id: UUID) {
         update(id) { $0.members.removeAll { $0.provider == member.provider && $0.model == member.model } }
     }

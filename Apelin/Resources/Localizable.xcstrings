@@ -1,6 +1,237 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Pick every model this group should use, then tap Add. They join in the order you pick them; drag to reorder afterwards.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر كل النماذج التي تستخدمها هذه المجموعة ثم اضغط «إضافة». تُضاف بترتيب اختيارك، ويمكنك إعادة ترتيبها لاحقًا بالسحب."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle alle Modelle, die diese Gruppe nutzen soll, und tippe dann auf „Hinzufügen“. Sie kommen in der Reihenfolge der Auswahl hinzu; später lässt sich die Reihenfolge ziehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige todos los modelos que debe usar este grupo y toca «Añadir». Se añaden en el orden en que los elijas; después puedes reordenarlos arrastrando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez tous les modèles que ce groupe doit utiliser, puis touchez « Ajouter ». Ils s’ajoutent dans l’ordre de sélection ; vous pourrez réordonner ensuite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli tutti i modelli che questo gruppo deve usare, poi tocca «Aggiungi». Entrano nell’ordine in cui li scegli; potrai riordinarli dopo trascinandoli."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このグループで使うモデルをまとめて選び、「追加」をタップします。選んだ順に追加され、後からドラッグで並べ替えられます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 그룹에서 쓸 모델을 한 번에 골라 '추가'를 탭하세요. 고른 순서대로 들어가며, 나중에 끌어서 순서를 바꿀 수 있습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha todos os modelos que este grupo deve usar e toque em «Adicionar». Eles entram na ordem em que forem escolhidos; depois é possível reordenar arrastando."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите все модели для этой группы и нажмите «Добавить». Они добавляются в порядке выбора; потом порядок можно менять перетаскиванием."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn tất cả mô hình mà nhóm này dùng rồi nhấn «Thêm». Chúng được thêm theo thứ tự bạn chọn; sau đó có thể kéo để sắp xếp lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以一次勾选这个分组要用的所有模型，再点「添加」。它们按你勾选的先后顺序加入，之后可拖动调整。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以一次勾選這個群組要用的所有模型，再點「加入」。它們會依你勾選的先後順序加入，之後可拖動調整。"
+          }
+        }
+      }
+    },
+    "Group Is Full": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة ممتلئة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppe ist voll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo está lleno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe est plein"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il gruppo è pieno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループがいっぱいです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹이 가득 찼습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O grupo está cheio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа заполнена"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm đã đầy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分组已满"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群組已滿"
+          }
+        }
+      }
+    },
+    "In Group": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المجموعة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Gruppe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el grupo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel gruppo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループ内"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹에 있음"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No grupo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В группе"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã trong nhóm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在分组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在群組"
+          }
+        }
+      }
+    },
     "Backup Models": {
       "extractionState": "manual",
       "localizations": {

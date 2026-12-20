@@ -1,0 +1,47 @@
+{
+  "In Group": {
+    "en": "In Group",
+    "zh-Hans": "已在分组",
+    "zh-Hant": "已在群組",
+    "ja": "グループ内",
+    "ko": "그룹에 있음",
+    "de": "In der Gruppe",
+    "fr": "Dans le groupe",
+    "es": "En el grupo",
+    "it": "Nel gruppo",
+    "pt-BR": "No grupo",
+    "ru": "В группе",
+    "ar": "في المجموعة",
+    "vi": "Đã trong nhóm"
+  },
+  "Group Is Full": {
+    "en": "Group Is Full",
+    "zh-Hans": "分组已满",
+    "zh-Hant": "群組已滿",
+    "ja": "グループがいっぱいです",
+    "ko": "그룹이 가득 찼습니다",
+    "de": "Gruppe ist voll",
+    "fr": "Le groupe est plein",
+    "es": "El grupo está lleno",
+    "it": "Il gruppo è pieno",
+    "pt-BR": "O grupo está cheio",
+    "ru": "Группа заполнена",
+    "ar": "المجموعة ممتلئة",
+    "vi": "Nhóm đã đầy"
+  },
+  "Pick every model this group should use, then tap Add. They join in the order you pick them; drag to reorder afterwards.": {
+    "en": "Pick every model this group should use, then tap Add. They join in the order you pick them; drag to reorder afterwards.",
+    "zh-Hans": "可以一次勾选这个分组要用的所有模型，再点「添加」。它们按你勾选的先后顺序加入，之后可拖动调整。",
+    "zh-Hant": "可以一次勾選這個群組要用的所有模型，再點「加入」。它們會依你勾選的先後順序加入，之後可拖動調整。",
+    "ja": "このグループで使うモデルをまとめて選び、「追加」をタップします。選んだ順に追加され、後からドラッグで並べ替えられます。",
+    "ko": "이 그룹에서 쓸 모델을 한 번에 골라 '추가'를 탭하세요. 고른 순서대로 들어가며, 나중에 끌어서 순서를 바꿀 수 있습니다.",
+    "de": "Wähle alle Modelle, die diese Gruppe nutzen soll, und tippe dann auf „Hinzufügen“. Sie kommen in der Reihenfolge der Auswahl hinzu; später lässt sich die Reihenfolge ziehen.",
+    "fr": "Choisissez tous les modèles que ce groupe doit utiliser, puis touchez « Ajouter ». Ils s’ajoutent dans l’ordre de sélection ; vous pourrez réordonner ensuite.",
+    "es": "Elige todos los modelos que debe usar este grupo y toca «Añadir». Se añaden en el orden en que los elijas; después puedes reordenarlos arrastrando.",
+    "it": "Scegli tutti i modelli che questo gruppo deve usare, poi tocca «Aggiungi». Entrano nell’ordine in cui li scegli; potrai riordinarli dopo trascinandoli.",
+    "pt-BR": "Escolha todos os modelos que este grupo deve usar e toque em «Adicionar». Eles entram na ordem em que forem escolhidos; depois é possível reordenar arrastando.",
+    "ru": "Выберите все модели для этой группы и нажмите «Добавить». Они добавляются в порядке выбора; потом порядок можно менять перетаскиванием.",
+    "ar": "اختر كل النماذج التي تستخدمها هذه المجموعة ثم اضغط «إضافة». تُضاف بترتيب اختيارك، ويمكنك إعادة ترتيبها لاحقًا بالسحب.",
+    "vi": "Chọn tất cả mô hình mà nhóm này dùng rồi nhấn «Thêm». Chúng được thêm theo thứ tự bạn chọn; sau đó có thể kéo để sắp xếp lại."
+  }
+}

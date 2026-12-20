@@ -176,9 +176,14 @@ final class ModelGroupDetailController: FormTableController {
     }
 
     private func addMember() {
-        let picker = GroupMemberPickerController { [weak self] member in
-            guard let self, !ModelGroupStore.add(member, to: groupID) else { return }
-            SPIndicator.present(title: String(localized: "Added"), preset: .done, haptic: .success)
+        let picker = GroupMemberPickerController(groupID: groupID) { [weak self] members in
+            guard let self else { return }
+            let added = ModelGroupStore.add(members, to: groupID)
+            guard !added.isEmpty else { return }
+            SPIndicator.present(
+                title: String(localized: "Added"), message: added.map(\.model).joined(separator: ", "),
+                preset: .done, haptic: .success,
+            )
         }
         navigationController?.pushViewController(picker, animated: true)
     }
@@ -201,77 +206,5 @@ final class ModelGroupDetailController: FormTableController {
             ModelGroupStore.remove(groupID)
             navigationController?.popViewController(animated: true)
         }
-    }
-}
-
-/// Signed-in providers first, then the models each one has enabled.
-final class GroupMemberPickerController: FormTableController, UISearchResultsUpdating {
-    private let onPick: (ModelGroupMember) -> Void
-    private dynamic var accounts: [AgentAccount] = []
-    @objc private dynamic var query = ""
-    private dynamic var loading = true
-    private var loader: Task<Void, Never>?
-
-    init(onPick: @escaping (ModelGroupMember) -> Void) {
-        self.onPick = onPick
-        super.init()
-    }
-
-    @available(*, unavailable) required init?(coder _: NSCoder) {
-        fatalError("Use init(onPick:)")
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        title = String(localized: "Add Model")
-        navigationItem.largeTitleDisplayMode = .never
-        installSearch(placeholder: String(localized: "Search Models"), updater: self).searchBar.autocapitalizationType = .none
-        load()
-    }
-
-    deinit { loader?.cancel() }
-
-    private func load() {
-        formDataSource.beginLoad()
-        loader = Task { [weak self] in
-            let listed = (try? await ApelinService.app.agentAccountList().accounts) ?? []
-            guard !Task.isCancelled, let self else { return }
-            accounts = EnabledModels.accounts(from: listed)
-            loading = false
-            updateRows()
-        }
-    }
-
-    @objc dynamic func updateSearchResults(for searchController: UISearchController) {
-        query = (searchController.searchBar.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        updateRows()
-    }
-
-    @objc private dynamic func updateRows() {
-        guard !loading else { apply([FormSection("waiting", rows: [.waiting()])]); return }
-        let matching = query.isEmpty ? accounts : accounts.compactMap { account -> AgentAccount? in
-            var narrowed = account
-            narrowed.models = (account.models ?? []).filter { $0.localizedStandardContains(query) }
-            return narrowed.models?.isEmpty == false ? narrowed : nil
-        }
-        apply(matching.map { account in
-            FormSection(
-                account.provider.rawValue, header: account.account ?? account.provider.displayName,
-                rows: (account.models ?? []).map { model in
-                    .value(
-                        "\(account.provider.rawValue)|\(model)", title: model, style: .plain,
-                        accessory: .none,
-                        onSelect: { [weak self] in
-                            self?.onPick(ModelGroupMember(provider: account.provider, model: model))
-                            self?.navigationController?.popViewController(animated: true)
-                        },
-                    )
-                },
-            )
-        } + (matching.isEmpty ? [FormSection(
-            "empty",
-            footer: String(localized: "Enable models for a provider first, in Model Providers.", defaultValue: "请先在「模型服务商」里为某个服务商启用模型。"),
-            rows: [],
-        )] : []))
     }
 }

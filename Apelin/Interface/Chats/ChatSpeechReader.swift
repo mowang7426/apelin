@@ -334,7 +334,6 @@ private actor EdgeSpeechService {
         if head.count >= 3, head[0] == 0x49, head[1] == 0x44, head[2] == 0x33 { return true }
         return head.count >= 2 && head[0] == 0xFF && (head[1] & 0xE0) == 0xE0
     }
-    }
 
     private func authorization() async throws -> String {
         if !bearer.isEmpty, expiresAt.timeIntervalSinceNow > 30 { return bearer }

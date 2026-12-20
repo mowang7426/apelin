@@ -497,6 +497,15 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                     return
                 }
                 let selected = ComposerModelSelection.current
+                // A relay's own name lives on the account. The provider-wide cache
+                // is shared by every relay on the same provider, so reading it here
+                // named them all after whichever was opened last in Settings.
+                func title(_ account: AgentAccount) -> String {
+                    let named = [account.displayName, account.account]
+                        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .first { !$0.isEmpty }
+                    return named ?? account.provider.displayName
+                }
                 var elements: [UIMenuElement] = []
                 // Only groups with a standby can keep a chat going.
                 let groups = ModelGroupStore.readyGroups()
@@ -506,15 +515,17 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
                         children: groups.map { group in
                             UIMenu(title: group.name, children: group.members.map { member in
                                 UIAction(
-                                    title: "\(member.model), \(member.provider.displayName)",
+                                    title: "\(member.model), \(accounts.first { $0.provider == member.provider }.map(title) ?? member.provider.displayName)",
                                     state: selected?.provider == member.provider && selected?.model == member.model ? .on : .off,
                                 ) { _ in self.selectGroupMember(member) }
                             })
                         },
                     ))
                 }
+                // Each provider stays a submenu, so a long list of models does not
+                // push the other providers out of reach.
                 elements += accounts.map { account in
-                    UIMenu(title: account.account ?? account.provider.displayName, options: .displayInline, children: (account.models ?? []).map { model in
+                    UIMenu(title: title(account), children: (account.models ?? []).map { model in
                         UIAction(title: model, state: account.provider == selected?.provider && model == selected?.model ? .on : .off) { _ in
                             ComposerModelSelection.current = Self.selection(of: model, in: account)
                         }

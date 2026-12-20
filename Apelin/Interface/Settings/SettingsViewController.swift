@@ -1,4 +1,5 @@
 import ApelinCore
+import SPIndicator
 import UIKit
 
 final class SettingsViewController: FormTableController {
@@ -41,6 +42,22 @@ final class SettingsViewController: FormTableController {
         navigationController?.pushViewController(ChatWallpaperController(), animated: true)
     }
 
+    /// Says whether reading aloud works at all, and why not when it does not.
+    @objc private dynamic func testReading() {
+        SPIndicator.present(title: String(localized: "Speaking…", defaultValue: "正在试听"), preset: .done, haptic: .success)
+        ChatSpeechReader.shared.trySpeaking(String(localized: "This is Apelin reading a reply aloud.")) { [weak self] failure in
+            guard let self else { return }
+            guard let failure else {
+                SPIndicator.present(title: String(localized: "Read Aloud Works", defaultValue: "朗读正常"), preset: .done, haptic: .success)
+                return
+            }
+            presentNotice(
+                title: "Replies Could Not Be Read Aloud",
+                message: String(localized: "Speech synthesis did not answer. Check the connection, then turn reading on again.", defaultValue: "语音合成没有响应，请检查网络后重新开启自动朗读。") + " (\(failure))",
+            )
+        }
+    }
+
     @objc private dynamic func updateRows() {
         func link(
             _ id: String, _ title: String, symbol: String, tint: UIColor, detail: String? = nil,
@@ -78,6 +95,7 @@ final class SettingsViewController: FormTableController {
                     link("wallpaper", String(localized: "Wallpaper"), symbol: "photo.on.rectangle.angled", tint: .systemTeal, detail: wallpaperState) { ChatWallpaperController() },
                     link("contextBudget", String(localized: "Chat Context Threshold"), symbol: "gauge.with.dots.needle.67percent", tint: .systemYellow, detail: ChatContextBudgetStore.thresholdTokens.map { "\($0 / 10_000) 万 Token" } ?? String(localized: "Default 75%", defaultValue: "默认 75%")) { ChatContextBudgetController() },
                     .toggle("chatVoiceReading", title: String(localized: "Automatically Read Replies"), isOn: ChatVoiceReadingStore.isEnabled) { ChatVoiceReadingStore.setEnabled($0) },
+                    .action("chatVoiceReadingTest", title: String(localized: "Test Read Aloud", defaultValue: "试听朗读")) { [weak self] in self?.testReading() },
                 ],
             ),
             FormSection("environment", header: String(localized: "Environment"), rows: [

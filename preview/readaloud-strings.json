@@ -1,0 +1,58 @@
+{
+  "Test Read Aloud": {
+    "ar": "اختبار القراءة بصوت مسموع",
+    "de": "Vorlesen testen",
+    "es": "Probar la lectura en voz alta",
+    "fr": "Tester la lecture à voix haute",
+    "it": "Prova lettura ad alta voce",
+    "ja": "読み上げをテスト",
+    "ko": "읽기 테스트",
+    "pt-BR": "Testar leitura em voz alta",
+    "ru": "Проверить озвучивание",
+    "vi": "Thử đọc to",
+    "zh-Hans": "试听朗读",
+    "zh-Hant": "試聽朗讀"
+  },
+  "Speaking…": {
+    "ar": "جارٍ التشغيل…",
+    "de": "Wird gesprochen…",
+    "es": "Reproduciendo…",
+    "fr": "Lecture en cours…",
+    "it": "Riproduzione…",
+    "ja": "再生中…",
+    "ko": "재생 중…",
+    "pt-BR": "Reproduzindo…",
+    "ru": "Идёт озвучивание…",
+    "vi": "Đang phát…",
+    "zh-Hans": "正在试听",
+    "zh-Hant": "正在試聽"
+  },
+  "Read Aloud Works": {
+    "ar": "القراءة بصوت مسموع تعمل",
+    "de": "Vorlesen funktioniert",
+    "es": "La lectura en voz alta funciona",
+    "fr": "La lecture à voix haute fonctionne",
+    "it": "La lettura ad alta voce funziona",
+    "ja": "読み上げは正常です",
+    "ko": "읽기가 정상 작동합니다",
+    "pt-BR": "A leitura em voz alta funciona",
+    "ru": "Озвучивание работает",
+    "vi": "Đọc to hoạt động",
+    "zh-Hans": "朗读正常",
+    "zh-Hant": "朗讀正常"
+  },
+  "This is Apelin reading a reply aloud.": {
+    "ar": "هذه قراءة أبيلين لرد بصوت مسموع.",
+    "de": "Apelin liest gerade eine Antwort vor.",
+    "es": "Apelin está leyendo una respuesta en voz alta.",
+    "fr": "Apelin lit une réponse à voix haute.",
+    "it": "Apelin sta leggendo una risposta ad alta voce.",
+    "ja": "Apelin が返信を読み上げています。",
+    "ko": "Apelin이 답변을 소리 내어 읽고 있습니다.",
+    "pt-BR": "O Apelin está lendo uma resposta em voz alta.",
+    "ru": "Apelin озвучивает ответ.",
+    "vi": "Apelin đang đọc to một câu trả lời.",
+    "zh-Hans": "这是 Apelin 在朗读回复。",
+    "zh-Hant": "這是 Apelin 在朗讀回覆。"
+  }
+}

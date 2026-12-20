@@ -2,6 +2,13 @@ import AVFoundation
 import CryptoKit
 import Foundation
 
+/// Which step of playback failed and what the system said, kept short enough
+/// to show in a notice.
+struct SpeechReadError: Error {
+    var step: String
+    var code: String
+}
+
 /// Streams assistant text to Edge TTS in sentence-sized pieces, using one fixed Chinese voice.
 @MainActor
 final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
@@ -18,6 +25,8 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var playbackContinuation: CheckedContinuation<Void, Never>?
     private var generation = 0
+    /// The file backing the sentence being played, so a player that only takes files has one.
+    private var speechFile: URL?
     /// How many sentences in a row could not be spoken before the reader says so once.
     private var consecutiveFailures = 0
     /// Says the replies will not be spoken, so an enabled switch is not silently dead.
@@ -47,6 +56,25 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// Speaks one fixed sentence, so Settings can tell a working reader from a
+    /// silent one without waiting for a reply.
+    func trySpeaking(_ text: String, report: @escaping (String?) -> Void) {
+        stop()
+        chatID = nil
+        generation &+= 1
+        let runGeneration = generation
+        Task {
+            do {
+                let data = try await EdgeSpeechService.shared.synthesize(text)
+                guard generation == runGeneration else { report(nil); return }
+                try await play(data)
+                report(nil)
+            } catch {
+                report("\(error.localizedDescription) (\(Self.code(error)))")
+            }
+        }
+    }
+
     func stop() {
         generation &+= 1
         worker?.cancel()
@@ -58,6 +86,8 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         consumed.removeAll()
         player?.stop()
         player = nil
+        if let speechFile { try? FileManager.default.removeItem(at: speechFile) }
+        speechFile = nil
         playbackContinuation?.resume()
         playbackContinuation = nil
     }
@@ -117,7 +147,7 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
                     // One sentence that would not synthesize must not leave the rest
                     // silent; give up on the turn only after several in a row.
                     if consecutiveFailures >= 3 {
-                        let reason = error.localizedDescription
+                        let reason = "\(error.localizedDescription) (\(Self.code(error)))"
                         stop()
                         onUnavailable?(reason)
                         return
@@ -128,16 +158,56 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// `AVAudioPlayer(data:)` rejects an MP3 buffer on some routes with a bare
+    /// OSStatus -50. Writing the same bytes to a file and letting the player read
+    /// it takes the path Apple's own decoders expect.
+    private func makePlayer(from data: Data) throws -> (AVAudioPlayer, URL?) {
+        // The file route is what Apple's decoders expect; a data player that
+        // "succeeds" but has no duration is a failure in disguise.
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("apelin-speech-\(UUID().uuidString).mp3")
+        do {
+            try data.write(to: file, options: .atomic)
+            let audio = try AVAudioPlayer(contentsOf: file)
+            audio.prepareToPlay()
+            guard audio.duration.isFinite, audio.duration > 0 else { throw SpeechReadError(step: "decode", code: "duration") }
+            return (audio, file)
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            if let speech = error as? SpeechReadError { throw speech }
+            throw SpeechReadError(step: "decode", code: Self.code(error))
+        }
+    }
+
+    /// The numeric status behind a speech failure, so a notice can say what broke.
+    static func code(_ error: Error) -> String {
+        if let error = error as? SpeechReadError { return "\(error.step) \(error.code)" }
+        let ns = error as NSError
+        // CoreAudio reports failures in NSOSStatusErrorDomain; the literal avoids
+        // a platform-specific constant.
+        if ns.domain == "NSOSStatusErrorDomain" { return "\(ns.code)" }
+        if ns.domain == NSURLErrorDomain { return "url \(ns.code)" }
+        return "\(ns.domain) \(ns.code)"
+    }
+
     private func play(_ data: Data) async throws {
         try Task.checkCancellation()
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .allowBluetooth, .allowAirPlay])
-        try session.setActive(true)
-        let audio = try AVAudioPlayer(data: data)
-        guard audio.duration.isFinite, audio.duration > 0 else { throw URLError(.cannotDecodeContentData) }
+        // A tweak or a route that refuses spoken audio answers with a bare
+        // OSStatus -50. Playback usually still works, so a refused setup is
+        // reported in the log and the sentence is played anyway.
+        for attempt in 0 ..< 2 {
+            do {
+                try session.setCategory(.playback, mode: attempt == 0 ? .spokenAudio : .default, options: [.duckOthers])
+                try session.setActive(true)
+                break
+            } catch {
+                NSLog("[ApelinSpeech] Audio session (%@) refused: %@", attempt == 0 ? "spoken" : "plain", Self.code(error))
+            }
+        }
+        let (audio, file) = try makePlayer(from: data)
+        speechFile = file
         player = audio
         audio.delegate = self
-        audio.prepareToPlay()
         // A player that never reports its end must not stop every later sentence.
         let watchdog = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64((audio.duration + 5) * 1_000_000_000))
@@ -159,6 +229,8 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         guard player === audio else { return }
         player?.stop()
         player = nil
+        if let speechFile { try? FileManager.default.removeItem(at: speechFile) }
+        speechFile = nil
         playbackContinuation?.resume()
         playbackContinuation = nil
     }
@@ -249,7 +321,19 @@ private actor EdgeSpeechService {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             throw URLError(status == 401 || status == 403 ? .userAuthenticationRequired : .badServerResponse)
         }
+        // A 200 with a page or an empty body is not audio, and the player would
+        // only say OSStatus -50 about it later.
+        guard Self.looksLikeMP3(data) else { throw SpeechReadError(step: "response", code: "not audio") }
         return data
+    }
+
+    /// MP3 frames start with 0xFF Ex, or an ID3 tag; Edge answers either way.
+    static func looksLikeMP3(_ data: Data) -> Bool {
+        guard data.count > 128 else { return false }
+        let head = [UInt8](data.prefix(4))
+        if head.count >= 3, head[0] == 0x49, head[1] == 0x44, head[2] == 0x33 { return true }
+        return head.count >= 2 && head[0] == 0xFF && (head[1] & 0xE0) == 0xE0
+    }
     }
 
     private func authorization() async throws -> String {

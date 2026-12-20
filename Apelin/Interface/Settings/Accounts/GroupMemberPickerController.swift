@@ -84,10 +84,10 @@ final class GroupMemberPickerController: FormTableController, UISearchResultsUpd
                     // Once the group is full, only what is already picked can be unpicked.
                     let isFull = slots == 0 && !isPicked
                     return .value(
-                        "\(account.provider.rawValue)|\(model)", title: model, style: .plain,
+                        "\(account.provider.rawValue)|\(model)", title: model,
+                        detail: isInGroup ? String(localized: "In Group") : nil, style: .plain,
                         image: .symbol(systemName: "checkmark", .semibold), tint: isPicked ? .tintColor : .clear,
                         imageMaxSize: 22, reserveImageSize: true,
-                        detail: isInGroup ? String(localized: "In Group") : nil,
                         detailColor: .secondaryLabel, textLines: 0,
                         enabled: !isInGroup && !isFull,
                         a11y: FormAccessibility(traits: isPicked ? [.button, .selected] : [.button]),

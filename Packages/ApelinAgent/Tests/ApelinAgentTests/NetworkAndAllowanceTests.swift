@@ -330,6 +330,12 @@ struct SpentAllowanceTests {
     func `isSpent and native compaction fallback distinguish quota errors from other failures`() async throws {
         let cases: [(ProviderFailure, Bool)] = [
             (ProviderFailure(message: "Daily limit", httpStatus: 401), false),
+            // Relays that report a drained account as 401 name it in the body.
+            (ProviderFailure(message: "quota_exceeded", httpStatus: 401), true),
+            (ProviderFailure(message: "余额不足", httpStatus: 401), true),
+            (ProviderFailure(message: "Insufficient Balance", httpStatus: 403), true),
+            (ProviderFailure(message: "额度已用尽，请充值", httpStatus: 400), true),
+            (ProviderFailure(message: "Invalid API key", httpStatus: 401), false),
             (ProviderFailure(message: "connection lost", transportDomain: NSURLErrorDomain, transportCode: -1005), false),
             (ProviderFailure(message: "quota_exceeded"), true),
         ]

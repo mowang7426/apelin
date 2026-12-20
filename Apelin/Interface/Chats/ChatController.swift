@@ -126,6 +126,12 @@ final class ChatController: UIViewController, ComposerView.Delegate, UIScrollVie
         center.addObserver(self, selector: #selector(wallpaperChanged), name: ChatWallpaperStore.didChangeNotification, object: nil)
         center.addObserver(self, selector: #selector(contextBudgetChanged), name: ChatContextBudgetStore.thresholdDidChangeNotification, object: nil)
         center.addObserver(self, selector: #selector(voiceReadingChanged), name: .chatVoiceReadingChanged, object: nil)
+        speechReader.onUnavailable = { [weak self] reason in
+            self?.presentNotice(
+                title: "Replies Could Not Be Read Aloud",
+                message: String(localized: "Speech synthesis did not answer. Check the connection, then turn reading on again.", defaultValue: "语音合成没有响应，请检查网络后重新开启自动朗读。") + (reason.isEmpty ? "" : " (\(reason))"),
+            )
+        }
         updateModelSelection()
         dashboard.setModel(ComposerModelSelection.current)
         updateWallpaperSurface()

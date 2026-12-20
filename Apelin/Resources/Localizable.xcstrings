@@ -1,6 +1,160 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Speech synthesis did not answer. Check the connection, then turn reading on again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب تحويل النص إلى كلام. تحقق من الاتصال ثم أعد تشغيل القراءة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sprachausgabe hat nicht geantwortet. Prüfe die Verbindung und schalte das Vorlesen erneut ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La síntesis de voz no respondió. Comprueba la conexión y vuelve a activar la lectura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La synthèse vocale n’a pas répondu. Vérifiez la connexion, puis réactivez la lecture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sintesi vocale non ha risposto. Controlla la connessione e riattiva la lettura."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声合成が応答しませんでした。接続を確認してから読み上げを再度オンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 합성이 응답하지 않았습니다. 연결을 확인한 뒤 읽기를 다시 켜세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A síntese de voz não respondeu. Verifique a conexão e ative a leitura novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синтез речи не ответил. Проверьте соединение и снова включите чтение."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng hợp giọng nói không phản hồi. Hãy kiểm tra kết nối rồi bật lại tính năng đọc."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音合成没有响应，请检查网络后重新开启自动朗读。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音合成沒有回應，請檢查網路後重新開啟自動朗讀。"
+          }
+        }
+      }
+    },
+    "Replies Could Not Be Read Aloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة الردود بصوت مسموع"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten konnten nicht vorgelesen werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer las respuestas en voz alta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire les réponses à voix haute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile leggere le risposte ad alta voce"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信を読み上げられませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답변을 소리 내어 읽을 수 없습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler as respostas em voz alta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось озвучить ответы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc to các câu trả lời"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法朗读回复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法朗讀回覆"
+          }
+        }
+      }
+    },
     "Pick every model this group should use, then tap Add. They join in the order you pick them; drag to reorder afterwards.": {
       "extractionState": "manual",
       "localizations": {

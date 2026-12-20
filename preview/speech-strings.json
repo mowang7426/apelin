@@ -1,0 +1,30 @@
+{
+  "Replies Could Not Be Read Aloud": {
+    "ar": "تعذّرت قراءة الردود بصوت مسموع",
+    "de": "Antworten konnten nicht vorgelesen werden",
+    "es": "No se pudieron leer las respuestas en voz alta",
+    "fr": "Impossible de lire les réponses à voix haute",
+    "it": "Impossibile leggere le risposte ad alta voce",
+    "ja": "返信を読み上げられませんでした",
+    "ko": "답변을 소리 내어 읽을 수 없습니다",
+    "pt-BR": "Não foi possível ler as respostas em voz alta",
+    "ru": "Не удалось озвучить ответы",
+    "vi": "Không thể đọc to các câu trả lời",
+    "zh-Hans": "无法朗读回复",
+    "zh-Hant": "無法朗讀回覆"
+  },
+  "Speech synthesis did not answer. Check the connection, then turn reading on again.": {
+    "ar": "لم يستجب تحويل النص إلى كلام. تحقق من الاتصال ثم أعد تشغيل القراءة.",
+    "de": "Die Sprachausgabe hat nicht geantwortet. Prüfe die Verbindung und schalte das Vorlesen erneut ein.",
+    "es": "La síntesis de voz no respondió. Comprueba la conexión y vuelve a activar la lectura.",
+    "fr": "La synthèse vocale n’a pas répondu. Vérifiez la connexion, puis réactivez la lecture.",
+    "it": "La sintesi vocale non ha risposto. Controlla la connessione e riattiva la lettura.",
+    "ja": "音声合成が応答しませんでした。接続を確認してから読み上げを再度オンにしてください。",
+    "ko": "음성 합성이 응답하지 않았습니다. 연결을 확인한 뒤 읽기를 다시 켜세요.",
+    "pt-BR": "A síntese de voz não respondeu. Verifique a conexão e ative a leitura novamente.",
+    "ru": "Синтез речи не ответил. Проверьте соединение и снова включите чтение.",
+    "vi": "Tổng hợp giọng nói không phản hồi. Hãy kiểm tra kết nối rồi bật lại tính năng đọc.",
+    "zh-Hans": "语音合成没有响应，请检查网络后重新开启自动朗读。",
+    "zh-Hant": "語音合成沒有回應，請檢查網路後重新開啟自動朗讀。"
+  }
+}

@@ -18,6 +18,10 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var playbackContinuation: CheckedContinuation<Void, Never>?
     private var generation = 0
+    /// How many sentences in a row could not be spoken before the reader says so once.
+    private var consecutiveFailures = 0
+    /// Says the replies will not be spoken, so an enabled switch is not silently dead.
+    @objc dynamic var onUnavailable: ((String) -> Void)?
 
     func observe(chatID: UUID, messages: [ChatMessage], isWorking: Bool) {
         guard ChatVoiceReadingStore.isEnabled else { stop(); return }
@@ -62,13 +66,16 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         guard let message = messages.last(where: { $0.role == .assistant && $0.failure == nil && !$0.text.isEmpty }),
               !baselineIDs.contains(message.id) else { return }
         let old = consumed[message.id] ?? ""
+        let shared = message.text.commonPrefix(with: old).count
         let delta: String
-        if message.text.hasPrefix(old) {
-            delta = String(message.text.dropFirst(old.count))
-        } else if old.isEmpty {
-            delta = message.text
+        if shared == message.text.count {
+            delta = ""
+        } else if old.isEmpty || shared > old.count / 2 {
+            // A provider may replace its draft wholesale. Whatever follows the part
+            // already spoken is still new, so a rewritten tail is not lost.
+            delta = String(message.text.dropFirst(shared))
         } else {
-            // A provider may replace its streamed draft with its final message. Do not reread it.
+            // A draft swapped for unrelated text would otherwise be read twice.
             delta = ""
         }
         guard !delta.isEmpty else { return }
@@ -86,12 +93,35 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
             while !Task.isCancelled, generation == runGeneration, !queue.isEmpty {
                 let text = queue.removeFirst()
                 do {
-                    let data = try await EdgeSpeechService.shared.synthesize(text)
+                    var data: Data?
+                    // A single refused request is usually a token that just turned
+                    // over; one retry with a fresh authorization covers it.
+                    for attempt in 0 ..< 2 {
+                        do {
+                            data = try await EdgeSpeechService.shared.synthesize(text, refresh: attempt > 0)
+                            break
+                        } catch {
+                            guard attempt == 0 else { throw error }
+                            try await Task.sleep(nanoseconds: 600_000_000)
+                        }
+                    }
+                    guard let data else { continue }
                     try Task.checkCancellation()
                     guard generation == runGeneration else { return }
                     try await play(data)
+                    consecutiveFailures = 0
                 } catch {
-                    if !Task.isCancelled { NSLog("[ApelinSpeech] Edge TTS request failed: %@", error.localizedDescription) }
+                    guard !Task.isCancelled, generation == runGeneration else { return }
+                    consecutiveFailures += 1
+                    NSLog("[ApelinSpeech] Speech failed (%d in a row): %@", consecutiveFailures, error.localizedDescription)
+                    // One sentence that would not synthesize must not leave the rest
+                    // silent; give up on the turn only after several in a row.
+                    if consecutiveFailures >= 3 {
+                        let reason = error.localizedDescription
+                        stop()
+                        onUnavailable?(reason)
+                        return
+                    }
                 }
             }
             if generation == runGeneration { worker = nil }
@@ -104,9 +134,17 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .allowBluetooth, .allowAirPlay])
         try session.setActive(true)
         let audio = try AVAudioPlayer(data: data)
+        guard audio.duration.isFinite, audio.duration > 0 else { throw URLError(.cannotDecodeContentData) }
         player = audio
         audio.delegate = self
         audio.prepareToPlay()
+        // A player that never reports its end must not stop every later sentence.
+        let watchdog = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64((audio.duration + 5) * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await MainActor.run { self?.finishPlayback(of: audio) }
+        }
+        defer { watchdog.cancel() }
         await withCheckedContinuation { continuation in
             playbackContinuation = continuation
             if !audio.play() {
@@ -117,19 +155,21 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         try Task.checkCancellation()
     }
 
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        guard self.player === player else { return }
-        self.player = nil
+    private func finishPlayback(of audio: AVAudioPlayer) {
+        guard player === audio else { return }
+        player?.stop()
+        player = nil
         playbackContinuation?.resume()
         playbackContinuation = nil
     }
 
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully _: Bool) {
+        finishPlayback(of: player)
+    }
+
     func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-        guard self.player === player else { return }
-        self.player = nil
-        playbackContinuation?.resume()
-        playbackContinuation = nil
         if let error { NSLog("[ApelinSpeech] Audio decode failed: %@", error.localizedDescription) }
+        finishPlayback(of: player)
     }
 
     static func takeSentences(from buffer: inout String, final: Bool, insideCode: inout Bool) -> [String] {
@@ -191,7 +231,8 @@ private actor EdgeSpeechService {
     private var bearer = ""
     private var expiresAt = Date.distantPast
 
-    func synthesize(_ text: String) async throws -> Data {
+    func synthesize(_ text: String, refresh: Bool = false) async throws -> Data {
+        if refresh { bearer = "" }
         let token = try await authorization()
         let url = URL(string: "https://\(region).tts.speech.microsoft.com/cognitiveservices/v1")!
         let escaped = text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;").replacingOccurrences(of: "'", with: "&apos;")
@@ -205,7 +246,8 @@ private actor EdgeSpeechService {
         request.httpBody = Data(ssml.utf8)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode), !data.isEmpty else {
-            throw URLError(.badServerResponse)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            throw URLError(status == 401 || status == 403 ? .userAuthenticationRequired : .badServerResponse)
         }
         return data
     }

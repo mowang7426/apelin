@@ -46,11 +46,31 @@ enum SpentAllowance {
     ]
     private static let shortWindow = #"\b(?:per|a|each|/)\s?(?:second|sec|minute|min)\b|\b(?:rpm|tpm|rps)\b|每分钟|每秒"#
 
+    /// A relay that reports a drained account as 401/403 says so in words, not in
+    /// its status. Without this the chat reads as a sign-in problem instead of a
+    /// spent allowance, and the model group never moves on.
+    private static let refusedCodes: Set<String> = [
+        "insufficient_quota", "quota_exceeded", "exceeded_current_quota_error", "insufficient_balance",
+        "insufficient_credits", "balance_insufficient", "out_of_credit", "no_credit", "account_suspended",
+        "allowance_exhausted", "usage_limit_reached",
+    ]
+    private static let refusedWords = [
+        "额度已用尽", "额度用尽", "额度已耗尽", "额度耗尽", "额度不足", "额度已用完", "余额不足", "余额已用尽",
+        "配额已用尽", "配额已耗尽", "配额不足", "套餐已过期", "套餐已到期", "已欠费",
+        "insufficient balance", "insufficient quota", "insufficient credit", "exceeded your current quota",
+        "no quota left", "out of credit", "credit balance is too low", "credits exhausted", "account suspended",
+    ]
+
     static func isSpent(_ failure: ProviderFailure) -> Bool {
+        let code = failure.providerCode?.lowercased() ?? ""
         switch failure.category {
         case .quota: return true
+        case .authentication, .invalidRequest:
+            if refusedCodes.contains(code) { return true }
+            let text = [failure.providerCode, failure.message, failure.upstreamMessage].compactMap(\.self).joined(separator: " ").lowercased()
+            return refusedWords.contains(where: text.contains)
         case .rateLimit, .unknown:
-            if codes.contains(failure.providerCode?.lowercased() ?? "") {
+            if codes.contains(code) {
                 return true
             }
             let text = [failure.providerCode, failure.message, failure.upstreamMessage].compactMap(\.self).joined(separator: " ").lowercased()

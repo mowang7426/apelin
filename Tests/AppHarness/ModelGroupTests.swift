@@ -48,6 +48,26 @@ func runModelGroupTests() {
     require(ModelGroupStore.successor(after: second, in: pair) == first, "the last member wraps around")
     require(ModelGroupStore.successor(after: first, in: solo) == nil, "a lone member has no standby")
 
+    // Authentication errors from relays must advance just like exhausted quota.
+    for reason in [ApelinError.Reason.authentication, .quota, .rateLimit, .server, .timeout, .network] {
+        require(ModelGroupStore.canFailOver(after: reason))
+    }
+    let terminalReasons: [ApelinError.Reason?] = [nil, .offline, .contextOverflow, .unstopped]
+    for reason in terminalReasons {
+        require(!ModelGroupStore.canFailOver(after: reason))
+    }
+    let third = ModelGroupMember(provider: .openAI, model: "backup")
+    let chain = ModelGroup(id: UUID(), name: "Chain", members: [first, second, third])
+    var tried: Set<String> = [ModelGroupStore.memberKey(first)]
+    require(ModelGroupStore.nextUntried(after: first, in: chain, tried: tried) == second)
+    tried.insert(ModelGroupStore.memberKey(second))
+    require(ModelGroupStore.nextUntried(after: first, in: chain, tried: tried) == third, "skip a standby that could not start")
+    require(ModelGroupStore.nextUntried(after: second, in: chain, tried: tried) == third)
+    tried.insert(ModelGroupStore.memberKey(third))
+    require(ModelGroupStore.nextUntried(after: third, in: chain, tried: tried) == nil, "stop after trying every member once")
+    require(ModelGroupStore.nextUntried(after: first, in: solo, tried: []) == nil)
+    require(ModelGroupStore.nextUntried(after: first, in: empty, tried: []) == nil)
+
     // Several models join in the order they were picked, without duplicates.
     var batch = ModelGroupStore.makeGroup(name: "Batch")
     ModelGroupStore.setGroups([batch], in: defaults)

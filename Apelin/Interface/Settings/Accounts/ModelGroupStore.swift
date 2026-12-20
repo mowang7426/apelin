@@ -109,6 +109,26 @@ enum ModelGroupStore {
         return next == current ? nil : next
     }
 
+    /// Provider failures that another configured member may recover from.
+    static func canFailOver(after reason: ApelinError.Reason?) -> Bool {
+        guard let reason else { return false }
+        return [.network, .timeout, .authentication, .server, .rateLimit, .quota].contains(reason)
+    }
+
+    static func memberKey(_ member: ModelGroupMember) -> String {
+        "\(member.provider.rawValue)|\(member.model)"
+    }
+
+    /// Scans once in group order; never returns the failed or an attempted member.
+    static func nextUntried(after current: ModelGroupMember, in group: ModelGroup, tried: Set<String>) -> ModelGroupMember? {
+        guard let index = group.members.firstIndex(of: current), group.members.count > 1 else { return nil }
+        for offset in 1 ..< group.members.count {
+            let member = group.members[(index + offset) % group.members.count]
+            if member != current && !tried.contains(memberKey(member)) { return member }
+        }
+        return nil
+    }
+
     @discardableResult
     static func addGroup(name: String) -> ModelGroup {
         let group = makeGroup(name: name)

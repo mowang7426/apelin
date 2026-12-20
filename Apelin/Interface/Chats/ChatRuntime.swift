@@ -329,6 +329,8 @@ final class ChatRuntime {
     }
 
     func stop(_ id: UUID) async throws {
+        turnSelections.removeValue(forKey: id)
+        groupSwitches.removeValue(forKey: id)
         for pending in pendingSends where pending.chat == id && !pending.isWithdrawn {
             if let draft = records[id]?.sending?.first(where: { $0.id == pending.draft }) {
                 takeBack(draft, from: id)
@@ -503,31 +505,44 @@ final class ChatRuntime {
               let sessionID = records[id]?.sessionID,
               let failure = events.last(where: { $0.kind == "error" }),
               let reason = failure.payload?["reason"]?.stringValue.map(ApelinError.Reason.init(rawValue:)),
-              Self.stoppableReasons.contains(reason),
+              ModelGroupStore.canFailOver(after: reason),
               let current = turnSelections[id],
-              let group = ModelGroupStore.activeGroup(for: current),
-              let next = ModelGroupStore.successor(after: ModelGroupMember(provider: current.provider, model: current.model), in: group)
+              let group = ModelGroupStore.activeGroup(for: current)
         else { return }
-        let key = "\(next.provider.rawValue)|\(next.model)"
+        let failed = ModelGroupMember(provider: current.provider, model: current.model)
         var tried = groupSwitches[id] ?? []
-        guard !tried.contains(key) else { return }
-        tried.insert(key)
+        tried.insert(ModelGroupStore.memberKey(failed))
         groupSwitches[id] = tried
-        guard let switched = await selection(for: next) else { return }
-        do {
-            try await ApelinService.app.agentRetry(AgentRetryRequest(
-                sessionID: sessionID, provider: switched.provider, model: switched.model,
-                reasoningEffort: switched.effort, serviceTier: switched.tier, modelLimits: switched.limits,
-                automaticCompactionTokens: ChatContextBudgetStore.thresholdTokens,
-            ))
-        } catch {
-            // A model that cannot even be reached is left behind for this turn;
-            // the reason is already shown in the chat.
+        while let next = ModelGroupStore.nextUntried(after: failed, in: group, tried: tried) {
+            guard !Task.isCancelled, ModelGroupStore.automaticFailover,
+                  records[id]?.sessionID == sessionID, turnSelections[id] == current else { return }
+            tried.insert(ModelGroupStore.memberKey(next))
+            groupSwitches[id] = tried
+            guard let switched = await selection(for: next) else { continue }
+            guard !Task.isCancelled, turnSelections[id] == current,
+                  records[id]?.sessionID == sessionID else { return }
+            do {
+                try await ApelinService.app.agentRetry(AgentRetryRequest(
+                    sessionID: sessionID, provider: switched.provider, model: switched.model,
+                    reasoningEffort: switched.effort, serviceTier: switched.tier, modelLimits: switched.limits,
+                    automaticCompactionTokens: ChatContextBudgetStore.thresholdTokens,
+                ))
+            } catch is CancellationError {
+                return
+            } catch let error as ApelinError {
+                // Session lifecycle failures must not start another answer.
+                if [.cancelled, .conflict, .notFound].contains(error.code) { return }
+                continue
+            } catch {
+                // An unclassified IPC failure may have accepted the retry.
+                return
+            }
+            guard turnSelections[id] == current else { return }
+            ComposerModelSelection.current = switched
+            turnSelections[id] = switched
+            onGroupSwitch?("\(next.model), \(next.provider.displayName)")
             return
         }
-        ComposerModelSelection.current = switched
-        turnSelections[id] = switched
-        onGroupSwitch?("\(next.model), \(next.provider.displayName)")
     }
 
     /// Rebuilds a selection for a group member from the signed-in accounts, so
@@ -538,8 +553,6 @@ final class ChatRuntime {
         else { return nil }
         return ChatController.selection(of: member.model, in: account)
     }
-
-    private static let stoppableReasons: Set<ApelinError.Reason> = [.network, .timeout, .server, .rateLimit, .quota]
 
     @discardableResult
     private func settleSending(in id: UUID, against events: [TaskEvent]) -> Bool {

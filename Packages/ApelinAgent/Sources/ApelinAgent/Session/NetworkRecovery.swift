@@ -55,6 +55,7 @@ enum SpentAllowance {
         "allowance_exhausted", "usage_limit_reached",
     ]
     private static let refusedWords = [
+        "quota_exceeded", "insufficient_quota", "exceeded_current_quota_error",
         "额度已用尽", "额度用尽", "额度已耗尽", "额度耗尽", "额度不足", "额度已用完", "余额不足", "余额已用尽",
         "配额已用尽", "配额已耗尽", "配额不足", "套餐已过期", "套餐已到期", "已欠费",
         "insufficient balance", "insufficient quota", "insufficient credit", "exceeded your current quota",

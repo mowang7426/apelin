@@ -52,17 +52,17 @@ func runModelGroupTests() {
     var batch = ModelGroupStore.makeGroup(name: "Batch")
     ModelGroupStore.setGroups([batch], in: defaults)
     let picked = [second, first, second]
-    let joined = ModelGroupStore.add(picked, to: batch.id)
+    let joined = ModelGroupStore.add(picked, to: batch.id, in: defaults)
     require(joined == [second, first], "a repeated pick is added once, in pick order")
     batch = ModelGroupStore.group(batch.id, in: ModelGroupStore.groups(in: defaults)) ?? batch
     require(batch.members == [second, first])
-    require(ModelGroupStore.add([first], to: batch.id).isEmpty, "a model already in the group is not added twice")
+    require(ModelGroupStore.add([first], to: batch.id, in: defaults).isEmpty, "a model already in the group is not added twice")
 
     // The limit stops a batch at sixteen members.
     var full = ModelGroupStore.makeGroup(name: "Full")
     ModelGroupStore.setGroups([full], in: defaults)
     let many = (0 ..< ModelGroupStore.maximumMembers + 4).map { ModelGroupMember(provider: .openAI, model: "m\($0)") }
-    require(ModelGroupStore.add(many, to: full.id).count == ModelGroupStore.maximumMembers)
+    require(ModelGroupStore.add(many, to: full.id, in: defaults).count == ModelGroupStore.maximumMembers)
     full = ModelGroupStore.group(full.id, in: ModelGroupStore.groups(in: defaults)) ?? full
     require(full.members.count == ModelGroupStore.maximumMembers)
 }

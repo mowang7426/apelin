@@ -149,9 +149,9 @@ enum ModelGroupStore {
     /// Adds several models in the order given, skipping duplicates and
     /// stopping at the member limit. Returns what was actually added.
     @discardableResult
-    static func add(_ members: [ModelGroupMember], to id: UUID) -> [ModelGroupMember] {
+    static func add(_ members: [ModelGroupMember], to id: UUID, in defaults: UserDefaults = .standard) -> [ModelGroupMember] {
         var added: [ModelGroupMember] = []
-        update(id) { group in
+        update(id, in: defaults) { group in
             for member in members where group.members.count < maximumMembers {
                 guard !group.members.contains(where: { $0.provider == member.provider && $0.model == member.model }) else { continue }
                 group.members.append(member)
@@ -179,11 +179,11 @@ enum ModelGroupStore {
         return moved
     }
 
-    private static func update(_ id: UUID, _ change: (inout ModelGroup) -> Void) {
-        var all = groups
+    private static func update(_ id: UUID, in defaults: UserDefaults = .standard, _ change: (inout ModelGroup) -> Void) {
+        var all = groups(in: defaults)
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
         change(&all[index])
-        groups = all
+        setGroups(all, in: defaults)
     }
 
     private static func cleanedName(_ name: String, fallback: String) -> String {

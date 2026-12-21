@@ -1,6 +1,7 @@
 import AVFoundation
 import CryptoKit
 import Foundation
+import UIKit
 
 /// Which step of playback failed and what the system said, kept short enough
 /// to show in a notice.
@@ -25,6 +26,8 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var playbackContinuation: CheckedContinuation<Void, Never>?
     private var generation = 0
+    private var speechBackgroundTask = UIBackgroundTaskIdentifier.invalid
+    private var speechBackgroundUsers = 0
     /// The file backing the sentence being played, so a player that only takes files has one.
     private var speechFile: URL?
     /// How many sentences in a row could not be spoken before the reader says so once.
@@ -65,7 +68,7 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         let runGeneration = generation
         Task {
             do {
-                let data = try await EdgeSpeechService.shared.synthesize(text)
+                let data = try await synthesize(text)
                 guard generation == runGeneration else { report(nil); return }
                 try await play(data)
                 report(nil)
@@ -73,6 +76,46 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
                 report("\(error.localizedDescription) (\(Self.code(error)))")
             }
         }
+    }
+
+    private func synthesize(_ text: String) async throws -> Data {
+        beginSpeechBackgroundTime()
+        defer { endSpeechBackgroundTime() }
+        for attempt in 0 ..< 2 {
+            do { return try await EdgeSpeechService.shared.synthesize(text, refresh: attempt > 0) }
+            catch {
+                guard attempt == 0 else { throw error }
+                try await Task.sleep(nanoseconds: 600_000_000)
+            }
+        }
+        throw URLError(.unknown)
+    }
+
+    /// Covers short TTS network gaps while audio-background mode keeps active
+    /// playback alive under lock screen or when the app is backgrounded.
+    private func beginSpeechBackgroundTime() {
+        speechBackgroundUsers += 1
+        guard speechBackgroundTask == .invalid else { return }
+        speechBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Synthesize Reply Speech") { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                speechBackgroundTask = .invalid
+                speechBackgroundUsers = 0
+                worker?.cancel()
+                worker = nil
+                queue.removeAll()
+                pendingText = ""
+                onUnavailable?("speech background time expired")
+            }
+        }
+    }
+
+    private func endSpeechBackgroundTime() {
+        guard speechBackgroundUsers > 0 else { return }
+        speechBackgroundUsers -= 1
+        guard speechBackgroundUsers == 0, speechBackgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(speechBackgroundTask)
+        speechBackgroundTask = .invalid
     }
 
     func stop() {
@@ -120,32 +163,44 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         let runGeneration = generation
         worker = Task { [weak self] in
             guard let self else { return }
-            while !Task.isCancelled, generation == runGeneration, !queue.isEmpty {
-                let text = queue.removeFirst()
+            var nextSpeech: Task<(String, Data), Error>?
+            var nextSpeechText: String?
+            defer { nextSpeech?.cancel() }
+            while !Task.isCancelled, generation == runGeneration, (!queue.isEmpty || nextSpeech != nil) {
+                var prefetchedText: String?
                 do {
-                    var data: Data?
-                    // A single refused request is usually a token that just turned
-                    // over; one retry with a fresh authorization covers it.
-                    for attempt in 0 ..< 2 {
-                        do {
-                            data = try await EdgeSpeechService.shared.synthesize(text, refresh: attempt > 0)
-                            break
-                        } catch {
-                            guard attempt == 0 else { throw error }
-                            try await Task.sleep(nanoseconds: 600_000_000)
-                        }
+                    let text: String
+                    let data: Data
+                    if let prefetched = nextSpeech {
+                        prefetchedText = nextSpeechText
+                        nextSpeech = nil
+                        nextSpeechText = nil
+                        (text, data) = try await prefetched.value
+                        prefetchedText = nil
+                    } else {
+                        text = queue.removeFirst()
+                        data = try await synthesize(text)
                     }
-                    guard let data else { continue }
                     try Task.checkCancellation()
                     guard generation == runGeneration else { return }
+                    // Fetch the next sentence while this one is audibly playing;
+                    // active audio keeps iOS in the audio background mode across
+                    // the usual short network gap between sentences.
+                    if !queue.isEmpty {
+                        let upcoming = queue.removeFirst()
+                        nextSpeechText = upcoming
+                        nextSpeech = Task { [weak self] in
+                            guard let self else { throw CancellationError() }
+                            return (upcoming, try await self.synthesize(upcoming))
+                        }
+                    }
                     try await play(data)
                     consecutiveFailures = 0
                 } catch {
                     guard !Task.isCancelled, generation == runGeneration else { return }
+                    if let prefetchedText { queue.insert(prefetchedText, at: 0) }
                     consecutiveFailures += 1
                     NSLog("[ApelinSpeech] Speech failed (%d in a row): %@", consecutiveFailures, error.localizedDescription)
-                    // One sentence that would not synthesize must not leave the rest
-                    // silent; give up on the turn only after several in a row.
                     if consecutiveFailures >= 3 {
                         let reason = "\(error.localizedDescription) (\(Self.code(error)))"
                         stop()

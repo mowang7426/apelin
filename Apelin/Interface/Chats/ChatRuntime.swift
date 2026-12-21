@@ -356,13 +356,13 @@ final class ChatRuntime {
         let opened = try await open(id)
         let seen = records[id]?.events.count ?? 0
         try await ApelinService.app.agentCompact(sessionID: opened.sessionID)
-        if let event = records[id]?.events.dropFirst(seen).last(where: { $0.kind == "compactionFinished" }) {
-            return Self.compactionResult(event)
-        }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 guard !Task.isCancelled else { continuation.resume(throwing: CancellationError()); return }
                 compactions[id] = continuation
+                if let event = records[id]?.events.dropFirst(seen).last(where: { $0.kind == "compactionFinished" }) {
+                    compactions.removeValue(forKey: id)?.resume(returning: Self.compactionResult(event))
+                }
             }
         } onCancel: {
             Task { @MainActor in

@@ -38,6 +38,11 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- Continue audible reply playback when the screen locks or the app leaves the foreground. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<!--
 	A system app gets no data provider from SpringBoard, and so no
 	Notifications page in Settings and no authorization — Allow is tapped

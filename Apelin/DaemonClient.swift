@@ -29,7 +29,10 @@ final class DaemonClient: ApelinTransport, @unchecked Sendable {
             throw ApelinError(.backendUnavailable, "Apelin’s background service is not running")
         }
         let wait = (try? JSONCoding.decode(WaitField.self, from: request.payload))?.waitMilliseconds ?? 0
-        let bound = Self.callMargin + Double(wait) / 1000
+        // Manual compaction can be queued behind session work inside apelind;
+        // keep this RPC alive long enough to receive its acknowledgement.
+        let margin = request.operation == .agentCompact ? 120 : Self.callMargin
+        let bound = margin + Double(wait) / 1000
         let message = XPCEnvelope.message(for: request, descriptors: descriptors)
         return try await withCheckedThrowingContinuation { continuation in
             send(message, on: connection, timeout: .now() + bound) { reply in

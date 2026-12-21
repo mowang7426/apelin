@@ -505,11 +505,14 @@ actor AgentSession {
         }
         aborted = false
         let (agent, sessionID) = (self.agent, id)
-        journal.compactionStarted(.requested, model: agent.state.model, messages: agent.state.messages.count, usage: contextUsage)
+        let triggerModel = agent.state.model
+        let messageCount = agent.state.messages.count
         compaction = Task { [weak self] in
-            await self?.record(.compactionStarted)
+            guard let self else { return }
+            self.journal.compactionStarted(.requested, model: triggerModel, messages: messageCount, usage: self.contextUsage)
+            await self.record(.compactionStarted)
             let outcome = await (try? agent.withMaintenance { await Self.compactAgent(agent, sessionID: sessionID, cancellation: $0) }) ?? .refusedAgentBusy
-            await self?.compactionEnded(outcome)
+            await self.compactionEnded(outcome)
         }
     }
 

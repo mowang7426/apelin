@@ -99,13 +99,13 @@ final class ChatSpeechReader: NSObject, AVAudioPlayerDelegate {
         speechBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Synthesize Reply Speech") { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                speechBackgroundTask = .invalid
-                speechBackgroundUsers = 0
-                worker?.cancel()
-                worker = nil
-                queue.removeAll()
-                pendingText = ""
-                onUnavailable?("speech background time expired")
+                self.speechBackgroundTask = .invalid
+                self.speechBackgroundUsers = 0
+                self.worker?.cancel()
+                self.worker = nil
+                self.queue.removeAll()
+                self.pendingText = ""
+                self.onUnavailable?("speech background time expired")
             }
         }
     }
